@@ -1,0 +1,350 @@
+/* ===========================
+   NEUMORPHISM / SOFT UI - reko2stamp.kolase
+   Dimuat SETELAH styles.css + pill-theme.css. Menimpa keduanya.
+
+   Prinsip dari brief:
+   - Warna senada: semua elemen + latar pakai #E0E5EC (seperti contoh gambar)
+   - Bayangan ganda: highlight putih + shadow gelap lembut, arah cahaya dari kiri-atas
+   - Sudut membulat: 16-24px kartu, 12-14px tombol, 999px untuk tombol bulat kecil
+
+   Perbaikan atas KELEMAHAN neumorphism (kontras rendah & status tak jelas):
+   1. Teks TIDAK abu-abu muda. Label #334155 (kontras ~7:1), judul #1E293B.
+      Abu muda #94A3B8 hanya untuk dekorasi, bukan teks penting.
+   2. Status AKTIF tidak hanya dibedakan bayangan (inset vs timbul).
+      Aktif = warna solid kontras tinggi + teks putih + border gelap + label.
+      Contoh: Simpan / stamp-align aktif = biru #2563EB + teks putih.
+   3. Focus-visible selalu outline 3px biru, bukan hanya bayangan.
+   4. Input = inset (menjorok), tombol = timbul (extruded), ditekan = inset.
+      Jadi pengguna bisa bedakan "bisa diklik" vs "kolom isian" tanpa warna.
+   5. Tombol bahaya / utama tidak dibuat pucat. Tetap solid merah/biru.
+   ============================ */
+:root{
+  --neu-bg:#E0E5EC;
+  --neu-bg-2:#E6EAF0;
+  --neu-card:#E0E5EC;
+  --neu-light:#FFFFFF;
+  --neu-shadow-dark:#AEB8C6;
+  --neu-shadow-dark-2:#B8C0CC;
+  --neu-text:#1E293B;
+  --neu-text-2:#334155;
+  --neu-muted:#475569;
+  --neu-accent:#2563EB;
+  --neu-accent-dark:#1D4ED8;
+  --neu-accent-soft:#DBEAFE;
+  --neu-danger:#DC2626;
+  --neu-danger-dark:#B91C1C;
+  --neu-success:#059669;
+  --neu-radius:20px;
+  --neu-radius-sm:14px;
+  --neu-out: 8px 8px 16px var(--neu-shadow-dark-2), -8px -8px 16px var(--neu-light);
+  --neu-out-sm: 5px 5px 10px var(--neu-shadow-dark-2), -5px -5px 10px var(--neu-light);
+  --neu-out-xs: 3px 3px 6px var(--neu-shadow-dark-2), -3px -3px 6px var(--neu-light);
+  --neu-in: inset 4px 4px 8px var(--neu-shadow-dark-2), inset -4px -4px 8px var(--neu-light);
+  --neu-in-sm: inset 2px 2px 5px var(--neu-shadow-dark-2), inset -2px -2px 5px var(--neu-light);
+  --neu-in-lg: inset 6px 6px 12px var(--neu-shadow-dark-2), inset -6px -6px 12px var(--neu-light);
+}
+
+/* ---------- BASE ---------- */
+html,body{
+  background:var(--neu-bg) !important;
+  color:var(--neu-text) !important;
+}
+.app-layout{ background:var(--neu-bg) !important; }
+
+/* Matikan gaya pill 3D lama: gradient + border keras + shadow hitam pekat */
+.main-btn, .file-btn, .btn-camera, .gps-btn, .map-btn-style,
+.stamp-align-btn, .btn-adjust, .collage-slot-delete{
+  background-image:none !important;
+  text-shadow:none !important;
+}
+
+/* ---------- CANVAS AREA ---------- */
+.canvas-wrap, .app-layout .canvas-wrap{
+  background-color:var(--neu-bg) !important;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(37,99,235,.07), transparent 60%),
+    radial-gradient(rgba(100,116,139,.22) 1.2px, transparent 1.3px) !important;
+  background-size:auto, 24px 24px !important;
+}
+canvas, .app-layout .canvas-wrap canvas{
+  border:1px solid rgba(255,255,255,.7) !important;
+  border-radius:18px !important;
+  box-shadow: var(--neu-out) !important;
+  background:#fff;
+}
+.canvas-wrap::after{
+  background:rgba(224,229,236,.92) !important;
+  border:2px dashed #94A3B8 !important;
+  color:var(--neu-text-2) !important;
+  box-shadow: var(--neu-in-sm) !important;
+}
+.canvas-wrap.is-drag-over{ box-shadow: inset 0 0 0 3px var(--neu-accent) !important; }
+
+/* ---------- PANEL KANAN ---------- */
+.app-layout .controls{
+  background:var(--neu-bg) !important;
+  border-left:none !important;
+  box-shadow:none !important;
+}
+.dashboard-sticky-header{
+  background:var(--neu-bg) !important;
+  border-bottom:1px solid rgba(255,255,255,.7) !important;
+}
+.controls::-webkit-scrollbar-track{ background:var(--neu-bg) !important; }
+.controls::-webkit-scrollbar-thumb{ background:#B8C0CC !important; }
+.controls::-webkit-scrollbar-thumb:hover{ background:#94A3B8 !important; }
+
+/* ---------- CARD ---------- */
+.control-card{
+  background:var(--neu-card) !important;
+  border:none !important;
+  border-radius:var(--neu-radius) !important;
+  box-shadow:var(--neu-out) !important;
+  padding:16px !important;
+}
+.control-card-title{
+  color:var(--neu-text) !important;
+  border-bottom:1px solid rgba(255,255,255,.65) !important;
+  letter-spacing:.04em;
+}
+.card-status, .control-card label, .layout-picker-label, .slider-header, .stamp-align-header{
+  color:var(--neu-text-2) !important;
+}
+.card-status{ color:var(--neu-accent-dark) !important; font-weight:700; }
+
+/* ---------- INPUT = INSET (menjorok) ---------- */
+.control-card input[type="text"],
+.control-card input[type="datetime-local"],
+.control-card input[type="number"],
+.control-card select,
+.control-card textarea,
+.control-card input[type="color"]{
+  background:var(--neu-bg) !important;
+  border:none !important;
+  border-radius:12px !important;
+  box-shadow:var(--neu-in-sm) !important;
+  color:var(--neu-text) !important;
+}
+.control-card input::placeholder, .control-card textarea::placeholder{ color:#64748B !important; opacity:1; }
+.control-card input:focus, .control-card select:focus, .control-card textarea:focus{
+  border:none !important;
+  box-shadow: var(--neu-in-sm), 0 0 0 3px rgba(37,99,235,.35) !important;
+  outline:none;
+}
+.input-with-icon span{ color:var(--neu-muted) !important; }
+
+/* ---------- TOMBOL = TIMBUL (extruded) ---------- */
+.main-btn, .file-btn, .btn-camera, .gps-btn, .map-btn-style,
+.stamp-align-btn, .btn-adjust, .collage-slot-delete{
+  border:none !important;
+  border-radius:var(--neu-radius-sm) !important;
+  box-shadow:var(--neu-out-sm) !important;
+  color:var(--neu-text) !important;
+  font-weight:700 !important;
+  transition: box-shadow .15s ease, transform .12s ease, background .15s ease !important;
+}
+.main-btn:active, .file-btn:active, .btn-camera:active, .gps-btn:active, .map-btn-style:active,
+.stamp-align-btn:active, .btn-adjust:active{
+  box-shadow:var(--neu-in-sm) !important;
+  transform:translateY(1px) scale(.98) !important;
+}
+/* Secondary tetap neumorphic, tapi teks gelap agar kontras */
+.btn-secondary{ background:var(--neu-bg) !important; color:var(--neu-text) !important; }
+.btn-secondary:hover{ background:var(--neu-bg-2) !important; }
+
+/* ---------- TOMBOL UTAMA & AKTIF: SOLID, BUKAN PUCAT (perbaikan aksesibilitas) ---------- */
+.btn-primary, .dashboard-sticky-header #downloadFinal{
+  background:var(--neu-accent) !important;
+  border:2px solid var(--neu-accent-dark) !important;
+  color:#fff !important;
+  box-shadow: 5px 5px 10px rgba(37,99,235,.28), -3px -3px 8px rgba(255,255,255,.9), inset 0 1px 0 rgba(255,255,255,.35) !important;
+}
+.btn-primary:hover, .dashboard-sticky-header #downloadFinal:hover{
+  background:var(--neu-accent-dark) !important;
+  border-color:var(--neu-accent-dark) !important;
+}
+.btn-primary:active, .dashboard-sticky-header #downloadFinal:active{
+  box-shadow:var(--neu-in-sm) !important;
+}
+.btn-danger{
+  background:var(--neu-danger) !important;
+  border:2px solid var(--neu-danger-dark) !important;
+  color:#fff !important;
+  box-shadow: 5px 5px 10px rgba(220,38,38,.25), -3px -3px 8px rgba(255,255,255,.9) !important;
+}
+.btn-danger:hover{ background:var(--neu-danger-dark) !important; }
+
+/* ---------- SLOT FOTO ---------- */
+.collage-slot-row{
+  background:var(--neu-bg) !important;
+  border:none !important;
+  border-radius:12px !important;
+  box-shadow:var(--neu-in-sm) !important;
+}
+.collage-slot-row.is-active{
+  background:var(--neu-accent-soft) !important;
+  border:2px solid var(--neu-accent) !important;
+  box-shadow:var(--neu-in-sm), 0 0 0 2px rgba(37,99,235,.18) !important;
+}
+.collage-slot-select{ color:var(--neu-text) !important; }
+.collage-slot-delete{
+  background:var(--neu-bg) !important;
+  color:var(--neu-danger-dark) !important;
+  border:1px solid rgba(220,38,38,.35) !important;
+}
+.collage-slot-delete:hover{ background:var(--neu-danger) !important; color:#fff !important; }
+
+/* ---------- STAMP ALIGN: AKTIF JELAS ---------- */
+.stamp-align-card{
+  background:var(--neu-bg) !important;
+  border:none !important;
+  border-radius:14px !important;
+  box-shadow:var(--neu-in-sm) !important;
+}
+.stamp-align-badge{
+  background:var(--neu-accent) !important;
+  color:#fff !important;
+}
+.stamp-align-btn{ background:var(--neu-bg) !important; color:var(--neu-text-2) !important; }
+.stamp-align-btn.is-active{
+  background:var(--neu-accent) !important;
+  color:#fff !important;
+  border:2px solid var(--neu-accent-dark) !important;
+  box-shadow: inset 2px 2px 5px rgba(0,0,0,.22), inset -1px -1px 3px rgba(255,255,255,.25) !important;
+}
+
+/* ---------- SWITCH: OFF = INSET, ON = SOLID ---------- */
+.slider{
+  background:var(--neu-bg) !important;
+  border:none !important;
+  box-shadow:var(--neu-in-sm) !important;
+}
+.slider:before{
+  background:#fff !important;
+  box-shadow: 2px 2px 5px rgba(0,0,0,.22), -1px -1px 3px rgba(255,255,255,.9) !important;
+}
+.switch input:checked + .slider{
+  background:var(--neu-accent) !important;
+  border:2px solid var(--neu-accent-dark) !important;
+  box-shadow: inset 2px 2px 5px rgba(0,0,0,.22) !important;
+}
+
+/* ---------- LOKASI / SUGGESTION ---------- */
+.suggestions-list{
+  background:var(--neu-bg) !important;
+  border:none !important;
+  box-shadow:var(--neu-out) !important;
+}
+.suggestion-item{ color:var(--neu-text) !important; border-bottom:1px solid rgba(255,255,255,.6) !important; }
+.suggestion-item:hover{ background:var(--neu-accent-soft) !important; color:var(--neu-accent-dark) !important; }
+#storageInfo{
+  background:var(--neu-bg) !important;
+  color:var(--neu-text-2) !important;
+  border:none !important;
+  box-shadow:var(--neu-in-sm) !important;
+}
+
+/* ---------- SLIDER RANGE ---------- */
+input[type="range"]{
+  background:var(--neu-bg) !important;
+  box-shadow:var(--neu-in-sm) !important;
+  border:none !important;
+  height:10px !important;
+}
+input[type="range"]::-webkit-slider-thumb{
+  background:#fff !important;
+  border:3px solid var(--neu-accent) !important;
+  box-shadow: 2px 2px 6px rgba(0,0,0,.25) !important;
+  width:22px !important; height:22px !important;
+}
+input[type="range"]::-moz-range-thumb{
+  background:#fff !important;
+  border:3px solid var(--neu-accent) !important;
+  box-shadow: 2px 2px 6px rgba(0,0,0,.25) !important;
+}
+
+/* ---------- MODAL / TOAST / DIALOG: TERANG, BUKAN HITAM ---------- */
+.camera-modal{ background:var(--neu-bg) !important; }
+.camera-modal .camera-view{ background:#0F172A; }
+.cam-action-btn{
+  background:var(--neu-bg) !important;
+  color:var(--neu-text) !important;
+  box-shadow:var(--neu-out-sm) !important;
+}
+.shutter-btn{
+  background:#fff !important;
+  border:5px solid var(--neu-shadow-dark-2) !important;
+  box-shadow:var(--neu-out) !important;
+}
+.toast-notification{
+  background:var(--neu-bg) !important;
+  color:var(--neu-text) !important;
+  border:none !important;
+  box-shadow:var(--neu-out) !important;
+}
+.toast-notification.success{ box-shadow:var(--neu-out), inset 0 0 0 2px var(--neu-success) !important; }
+.toast-notification.info{ box-shadow:var(--neu-out), inset 0 0 0 2px var(--neu-accent) !important; }
+.toast-notification.error{ box-shadow:var(--neu-out), inset 0 0 0 2px var(--neu-danger) !important; }
+.image-import-card{
+  background:var(--neu-bg) !important;
+  border:none !important;
+  box-shadow:var(--neu-out) !important;
+}
+.image-import-card strong{ color:var(--neu-text) !important; }
+.image-import-card p{ color:var(--neu-text-2) !important; }
+
+/* Modal Peta & Storage: timpa inline style gelap di index.html */
+#mapModal, #storageModal{ background:var(--neu-bg) !important; }
+#mapModal > div > div:first-child,
+#mapModal > div > div:last-child,
+#storageModal > div{
+  background:var(--neu-bg) !important;
+  color:var(--neu-text) !important;
+  border-color:rgba(255,255,255,.7) !important;
+}
+#mapModal span, #mapModal div, #storageModal h3, #storageModal label, #storageModal small, #storageModal div{
+  color:var(--neu-text) !important;
+}
+#storageModal #filenamePreview{ color:var(--neu-text) !important; }
+#storageModal > div > div:nth-child(3){
+  background:var(--neu-bg) !important;
+  box-shadow:var(--neu-in-sm) !important;
+  border:none !important;
+}
+#storageModal #filePrefix, #storageModal #fileCounter{
+  background:var(--neu-bg) !important;
+  color:var(--neu-text) !important;
+  border:none !important;
+  box-shadow:var(--neu-in-sm) !important;
+  border-radius:10px !important;
+  padding:8px 10px !important;
+}
+#closeMapBtn{ color:var(--neu-text) !important; }
+#pickDirBtn{
+  background:var(--neu-accent) !important;
+  color:#fff !important;
+  border:2px solid var(--neu-accent-dark) !important;
+  box-shadow:var(--neu-out-sm) !important;
+}
+
+/* ---------- FOCUS: SELALU JELAS (bukan hanya bayangan) ---------- */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
+  outline:3px solid var(--neu-accent) !important;
+  outline-offset:2px !important;
+}
+
+/* ---------- RESPONSIVE MOBILE ---------- */
+@media (max-width:768px){
+  .app-layout .controls{
+    background:var(--neu-bg) !important;
+    border:none !important;
+    border-radius:24px 24px 0 0 !important;
+    box-shadow: 0 -10px 25px rgba(174,184,198,.55) !important;
+  }
+  .dashboard-sticky-header{ background:var(--neu-bg) !important; }
+}
+
+/* ---------- JIKA PREFERS-REDUCED-MOTION: matikan efek timbul berlebihan ---------- */
+@media (prefers-reduced-motion: reduce){
+  *{ transition:none !important; }
+}

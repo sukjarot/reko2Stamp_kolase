@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-  <meta name="theme-color" content="#0F172A">
-  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#E0E5EC">
+  <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Reko2stamp">
@@ -37,6 +37,7 @@
   <!-- MAIN STYLES -->
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/pill-theme.css">
+  <link rel="stylesheet" href="css/neumorphism.css">
 </head>
 
 <body>
@@ -138,33 +139,33 @@
   </div>
 
   <!-- MAP MODAL -->
-  <div id="mapModal" class="camera-modal" style="z-index: 10000; background: #1e293b;">
+  <div id="mapModal" class="camera-modal" style="z-index: 10000; background: #E0E5EC;">
     <div style="position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;">
-      <div style="padding: 10px; display:flex; justify-content:space-between; align-items:center; background:#0f172a; border-bottom: 1px solid #334155;">
-        <span style="font-weight: bold; color: white;">Pilih Lokasi di Peta</span>
-        <button id="closeMapBtn" style="background:transparent; border:none; color:white; font-size:1.5rem; cursor:pointer;">❌</button>
+      <div style="padding: 10px; display:flex; justify-content:space-between; align-items:center; background:#E0E5EC; border-bottom: 1px solid rgba(255,255,255,.7);">
+        <span style="font-weight: bold; color: #1E293B;">Pilih Lokasi di Peta</span>
+        <button id="closeMapBtn" style="background:transparent; border:none; color:#1E293B; font-size:1.5rem; cursor:pointer;">❌</button>
       </div>
       <div id="mapContainer" style="flex-grow: 1; width: 100%; background: #ddd;"></div>
-      <div style="padding:8px; background:#0f172a; text-align:center; font-size:12px; color:#94a3b8;">
+      <div style="padding:8px; background:#E0E5EC; text-align:center; font-size:12px; color:#475569;">
         🔍 Cari lokasi atau 👆 Klik di peta untuk memilih tempat.
       </div>
     </div>
   </div>
 
   <!-- STORAGE SETTINGS MODAL -->
-  <div id="storageModal" class="camera-modal" style="z-index: 12000; background: #1e293b; display: none;">
+  <div id="storageModal" class="camera-modal" style="z-index: 12000; background: #E0E5EC; display: none;">
     <div style="padding: 20px; width: 100%; max-width: 400px; margin: auto; display: flex; flex-direction: column; gap: 15px;">
       
-      <h3 style="color: white; margin: 0; text-align: center; border-bottom: 1px solid #334155; padding-bottom: 10px;">
+      <h3 style="color: #1E293B; margin: 0; text-align: center; border-bottom: 1px solid rgba(255,255,255,.7); padding-bottom: 10px;">
         Pengaturan Penyimpanan
       </h3>
 
       <div>
-        <label style="color: #94a3b8; display: block; margin-bottom: 5px;">1. Pilih Folder Tujuan</label>
-        <button id="pickDirBtn" class="file-btn" style="background: linear-gradient(45deg, #f59e0b, #d97706);">
+        <label style="color: #475569; display: block; margin-bottom: 5px;">1. Pilih Folder Tujuan</label>
+        <button id="pickDirBtn" class="file-btn" style="background: #2563EB; color: #fff;">
           📂 Set Folder Penyimpanan
         </button>
-        <small id="dirStatus" style="color: #cbd5e1; display: block; margin-top: 5px; font-style: italic;">
+        <small id="dirStatus" style="color: #475569; display: block; margin-top: 5px; font-style: italic;">
           Belum ada folder dipilih. File akan diunduh ke folder Download default browser/sistem.
         </small>
         <button id="clearDirBtn" class="main-btn btn-secondary" type="button" style="margin-top: 10px; width: 100%; padding: 10px; font-size: 0.85rem;">
@@ -183,9 +184,9 @@
         </div>
       </div>
 
-      <div style="background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #334155;">
-        <label style="color: #10b981; font-size: 0.8rem;">Pratinjau Nama File:</label>
-        <div id="filenamePreview" style="color: #fff; font-family: monospace; font-size: 1.1rem; margin-top: 5px;">
+      <div style="background: #E0E5EC; padding: 10px; border-radius: 14px; border: none; box-shadow: inset 2px 2px 5px #B8C0CC, inset -2px -2px 5px #FFFFFF;">
+        <label style="color: #059669; font-size: 0.8rem;">Pratinjau Nama File:</label>
+        <div id="filenamePreview" style="color: #1E293B; font-family: monospace; font-size: 1.1rem; margin-top: 5px;">
           RekoStamp_001.jpg
         </div>
       </div>
