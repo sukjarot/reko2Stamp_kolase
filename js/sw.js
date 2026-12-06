@@ -1,10 +1,11 @@
-const CACHE_NAME = 'reko2stamp.kolase-v17';
+const CACHE_NAME = 'reko2stamp.kolase-v19';
 const APP_ROOT = new URL(self.registration.scope || './', self.location.href);
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/styles.css',
+  './css/pill-theme.css',
   './js/app.js',
   './js/db.js',
   './js/canvas-utils.js',
