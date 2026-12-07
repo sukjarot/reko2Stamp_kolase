@@ -13,8 +13,9 @@
   
   <!-- PWA & ICONS -->
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icon ultimate 2.png">
-  <link rel="icon" type="image/png" href="icon ultimate 2.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
   
   <!-- FONTS -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,6 +28,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
   <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+  <script src="https://unpkg.com/esri-leaflet@3.0.10/dist/esri-leaflet.js"></script>
   
   <!-- LEAFLET OVERRIDES -->
   <style>
@@ -41,7 +43,10 @@
 </head>
 
 <body>
-  <header>Reko2stamp.kolase</header>
+  <header class="app-brand" aria-label="Reko2stamp.kolase">
+    <span class="app-brand-mark" aria-hidden="true">R</span>
+    <span class="app-brand-text">Reko2stamp<span class="app-brand-accent">.kolase</span></span>
+  </header>
 
   <main class="app-layout">
     <section class="canvas-wrap" id="canvasContainer" aria-label="Area pratinjau foto. Ketuk pada tampilan mobile untuk menambahkan foto.">
@@ -213,6 +218,8 @@
   <script src="js/camera.js"></script>
   
   <!-- Location, GPS & Map -->
+  <script src="js/esri-config.js"></script>
+  <script src="js/api-key-notice.js"></script>
   <script src="js/location.js"></script>
   
   <!-- File Storage -->

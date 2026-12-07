@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reko2stamp.kolase-v19';
+const CACHE_NAME = 'reko2stamp.kolase-v20';
 const APP_ROOT = new URL(self.registration.scope || './', self.location.href);
 
 const ASSETS_TO_CACHE = [
@@ -6,14 +6,20 @@ const ASSETS_TO_CACHE = [
   './index.html',
   './css/styles.css',
   './css/pill-theme.css',
+  './css/neumorphism.css',
   './js/app.js',
   './js/db.js',
   './js/canvas-utils.js',
   './js/camera.js',
+  './js/esri-config.js',
+  './js/api-key-notice.js',
   './js/location.js',
   './js/storage.js',
   './manifest.json',
-  './icon ultimate 2.png'
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png'
 ];
 
 
@@ -25,7 +31,11 @@ const NETWORK_ONLY_HOSTS = [
   'tile.openstreetmap.org',
   'www.openstreetmap.org',
   'nominatim.openstreetmap.org',
-  'us1.locationiq.com'
+  'us1.locationiq.com',
+  'geocode-api.arcgis.com',
+  'server.arcgisonline.com',
+  'basemapstyles-api.arcgis.com',
+  'services.arcgisonline.com'
 ];
 
 function appUrl(path) {
@@ -90,8 +100,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.origin === APP_ROOT.origin && url.pathname.endsWith('/icon ultimate.png')) {
-    event.respondWith(caches.match(appUrl('./icon ultimate 2.png')).then((cached) => cached || fetch(request)));
+  if (url.origin === APP_ROOT.origin && /\/icons\/(icon-192|icon-512|icon-maskable-512|apple-touch-icon)\.png$/.test(url.pathname)) {
+    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
     return;
   }
 

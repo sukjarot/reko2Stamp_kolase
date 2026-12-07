@@ -344,6 +344,54 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .dashboard-sticky-header{ background:var(--neu-bg) !important; }
 }
 
+/* ---------- APP BRAND HEADER (pojok kiri atas) ---------- */
+header.app-brand{
+  display:flex !important;
+  position:fixed !important;
+  top:14px !important;
+  left:14px !important;
+  z-index:900 !important;
+  align-items:center !important;
+  gap:10px !important;
+  height:auto !important;
+  width:auto !important;
+  margin:0 !important;
+  padding:8px 16px 8px 8px !important;
+  background:var(--neu-bg) !important;
+  border-radius:999px !important;
+  box-shadow:var(--neu-out-sm) !important;
+  color:var(--neu-text) !important;
+  font-family:'Montserrat','Inter',system-ui,sans-serif !important;
+  font-weight:700 !important;
+  font-size:0.95rem !important;
+  letter-spacing:.01em !important;
+  line-height:1 !important;
+  pointer-events:none !important;
+}
+header.app-brand .app-brand-mark{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:32px !important;
+  height:32px !important;
+  border-radius:50% !important;
+  background:linear-gradient(135deg,var(--neu-accent),var(--neu-accent-dark)) !important;
+  color:#fff !important;
+  font-size:0.95rem !important;
+  box-shadow:var(--neu-out-xs), inset 0 1px 0 rgba(255,255,255,.4) !important;
+}
+header.app-brand .app-brand-text{ white-space:nowrap !important; }
+header.app-brand .app-brand-accent{ color:var(--neu-accent) !important; }
+@media (max-width:480px){
+  header.app-brand{
+    top:10px !important;
+    left:10px !important;
+    padding:6px 12px 6px 6px !important;
+    font-size:0.85rem !important;
+  }
+  header.app-brand .app-brand-mark{ width:28px !important; height:28px !important; font-size:0.85rem !important; }
+}
+
 /* ---------- JIKA PREFERS-REDUCED-MOTION: matikan efek timbul berlebihan ---------- */
 @media (prefers-reduced-motion: reduce){
   *{ transition:none !important; }

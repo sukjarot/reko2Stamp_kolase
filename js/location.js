@@ -1,8 +1,28 @@
 /* ===========================
    LOCATION, GPS & MAP FUNCTIONALITY
-   ============================ */
+   ===========================
+   Vendor: Esri ArcGIS Location Platform via Esri Leaflet.
+   - Pencarian tempat  : Esri World GeocodeServer (findAddressCandidates)
+   - Reverse geocode   : Esri World GeocodeServer (reverseGeocode)
+   - Basemap           : Esri Streets (peta jalan) + Imagery/ImageryLabels (satelit)
 
-const LOCATIONIQ_KEY = 'pk.9415d0e1f42e8b4c9b6d9be7be2f5108';
+   API key ada di js/esri-config.js (window.ESRI_CONFIG.apiKey).
+*/
+
+let lastPlaceImage = null;
+let lastPlaceName = '';
+
+function esriKey() {
+  return (window.ESRI_CONFIG && window.ESRI_CONFIG.apiKey) || '';
+}
+
+function updateMarkerPopup() {
+  if (!mapMarker) return;
+  let html = '';
+  if (lastPlaceImage) html += '<img src="' + lastPlaceImage + '" style="width:100%;height:110px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px;" />';
+  html += '<b>' + (lastPlaceName || 'Lokasi terpilih') + '</b><br/><small>' + currentLat.toFixed(5) + ', ' + currentLon.toFixed(5) + '</small>';
+  mapMarker.bindPopup(html);
+}
 
 let mapInstance = null;
 let mapMarker = null;
@@ -20,183 +40,260 @@ function emitLocationValueChanged(value) {
 
 function debounceReverseGeocode(lat, lon, delay = 700) {
   if (debounceTimer) clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => { 
-    reverseGeocode(lat, lon); 
+  debounceTimer = setTimeout(() => {
+    reverseGeocode(lat, lon);
   }, delay);
+}
+
+/* ---- ESRI FORWARD GEOCODE (pencarian tempat) ---- */
+async function esriFindCandidates(query) {
+  const key = esriKey();
+  const params = new URLSearchParams({
+    f: 'json',
+    token: key,
+    SingleLine: query,
+    maxLocations: '5',
+    outFields: 'Match_addr,PlaceName,Addr_type',
+    forStorage: 'false',
+    location: currentLon + ',' + currentLat,
+    countryCode: 'ID'
+  });
+  const url = 'https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?' + params.toString();
+  const res = await fetch(url);
+  const data = await res.json();
+  return (data && data.candidates) || [];
 }
 
 async function searchLocation(query, suggestionsBox, locInput, gpsFollowBtn, mapInstance) {
   try {
-    const url = `https://us1.locationiq.com/v1/search.php?key=${LOCATIONIQ_KEY}&q=${encodeURIComponent(query)}&format=json&limit=5`;
-    const response = await fetch(url);
-    const results = await response.json();
-    
-    if (!Array.isArray(results)) { 
-      suggestionsBox.style.display = "none"; 
-      return; 
+    const candidates = await esriFindCandidates(query);
+    let results = candidates.map(function(c) {
+      const name = (c.attributes && (c.attributes.PlaceName || c.attributes.Match_addr)) || c.address || 'Lokasi';
+      return {
+        display_name: c.address || name,
+        lat: String(c.location.y),
+        lon: String(c.location.x),
+        name: name
+      };
+    });
+
+    if (!Array.isArray(results) || !results.length) {
+      suggestionsBox.style.display = 'none';
+      return;
     }
-    
-    suggestionsBox.innerHTML = "";
+
+    suggestionsBox.innerHTML = '';
     results.forEach(item => {
-      const div = document.createElement("div");
-      div.className = "suggestion-item";
-      div.textContent = item.display_name;
+      const div = document.createElement('div');
+      div.className = 'suggestion-item';
+      div.style.display = 'flex';
+      div.style.alignItems = 'center';
+      div.style.gap = '10px';
+
+      const ph = document.createElement('span');
+      ph.textContent = 'LOC';
+      ph.style.width = '48px';
+      ph.style.height = '48px';
+      ph.style.display = 'flex';
+      ph.style.alignItems = 'center';
+      ph.style.justifyContent = 'center';
+      ph.style.fontSize = '11px';
+      ph.style.fontWeight = '700';
+      ph.style.background = 'rgba(255,255,255,.08)';
+      ph.style.borderRadius = '8px';
+      ph.style.flexShrink = '0';
+      div.appendChild(ph);
+
+      const txt = document.createElement('div');
+      txt.style.minWidth = '0';
+      const titleEl = document.createElement('div');
+      titleEl.textContent = item.name || (item.display_name || '').split(',')[0];
+      titleEl.style.fontWeight = '600';
+      titleEl.style.whiteSpace = 'nowrap';
+      titleEl.style.overflow = 'hidden';
+      titleEl.style.textOverflow = 'ellipsis';
+      const subEl = document.createElement('div');
+      subEl.textContent = item.display_name;
+      subEl.style.fontSize = '0.72rem';
+      subEl.style.opacity = '0.75';
+      subEl.style.whiteSpace = 'nowrap';
+      subEl.style.overflow = 'hidden';
+      subEl.style.textOverflow = 'ellipsis';
+      txt.appendChild(titleEl);
+      txt.appendChild(subEl);
+      div.appendChild(txt);
+
       div.onclick = () => {
-        followGPS = false; 
-        stopFollowGPS(); 
-        gpsFollowBtn.textContent = "🧭 Ikuti GPS: OFF";
-        
-        locInput.value = `${item.display_name}\n(${parseFloat(item.lat).toFixed(5)}, ${parseFloat(item.lon).toFixed(5)})`;
+        followGPS = false;
+        stopFollowGPS();
+        gpsFollowBtn.textContent = 'Ikuti GPS: OFF';
+
+        locInput.value = item.display_name + '\n(' + parseFloat(item.lat).toFixed(5) + ', ' + parseFloat(item.lon).toFixed(5) + ')';
         emitLocationValueChanged(locInput.value);
-        suggestionsBox.style.display = "none";
-        
-        currentLat = parseFloat(item.lat); 
+        suggestionsBox.style.display = 'none';
+
+        currentLat = parseFloat(item.lat);
         currentLon = parseFloat(item.lon);
-        
-        if (mapInstance) { 
-          mapInstance.setView([currentLat, currentLon], 16); 
-          if (mapMarker) mapMarker.setLatLng([currentLat, currentLon]); 
+        lastPlaceImage = null;
+        lastPlaceName = item.name || (item.display_name || '').split(',')[0];
+
+        if (mapInstance) {
+          mapInstance.setView([currentLat, currentLon], 16);
+          if (mapMarker) mapMarker.setLatLng([currentLat, currentLon]);
         }
       };
       suggestionsBox.appendChild(div);
     });
-    suggestionsBox.style.display = "block";
-  } catch (err) { 
-    console.error("Autocomplete error:", err); 
-    suggestionsBox.style.display = "none"; 
+    suggestionsBox.style.display = 'block';
+  } catch (err) {
+    console.error('Autocomplete error:', err);
+    suggestionsBox.style.display = 'none';
   }
 }
 
+/* ---- ESRI REVERSE GEOCODE ---- */
 async function reverseGeocode(lat, lon) {
   try {
-    const url = `https://us1.locationiq.com/v1/reverse.php?key=${LOCATIONIQ_KEY}&lat=${lat}&lon=${lon}&format=json`;
+    const key = esriKey();
+    const params = new URLSearchParams({
+      f: 'json',
+      token: key,
+      location: lon + ',' + lat,
+      langCode: 'id',
+      outSR: '4326'
+    });
+    const url = 'https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?' + params.toString();
     const res = await fetch(url);
     const data = await res.json();
-    
-    if (!data.display_name) throw "No address";
-    
-    const parts = data.display_name.split(',');
-    const cleanAddress = parts.slice(0, 4).join(',').trim();
-    
-    const locValue = `${cleanAddress}\n(${lat.toFixed(5)}, ${lon.toFixed(5)})`;
+
+    const addr = data && data.address;
+    const label = addr && (addr.Match_addr || addr.LongLabel || addr.Address);
+    if (!label) throw 'No address';
+
+    const cleanAddress = label.split(',').slice(0, 4).join(',').trim();
+    const locValue = cleanAddress + '\n(' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ')';
+    lastPlaceName = cleanAddress.split(',')[0] || lastPlaceName;
+    updateMarkerPopup();
     document.getElementById('locInput').value = locValue;
     emitLocationValueChanged(locValue);
-  } catch { 
-    const locValue = `(${lat.toFixed(5)}, ${lon.toFixed(5)})`;
+  } catch {
+    const locValue = '(' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ')';
     document.getElementById('locInput').value = locValue;
     emitLocationValueChanged(locValue);
   }
 }
 
 function startFollowGPS() {
-  if (!navigator.geolocation) { 
-    alert("GPS tidak didukung"); 
-    return; 
+  if (!navigator.geolocation) {
+    alert('GPS tidak didukung');
+    return;
   }
-  
+
   gpsWatchId = navigator.geolocation.watchPosition(
     (pos) => {
-      currentLat = pos.coords.latitude; 
+      currentLat = pos.coords.latitude;
       currentLon = pos.coords.longitude;
-      
-      if (mapInstance) { 
-        mapInstance.setView([currentLat, currentLon], 17); 
-        if (mapMarker) mapMarker.setLatLng([currentLat, currentLon]); 
+
+      if (mapInstance) {
+        mapInstance.setView([currentLat, currentLon], 17);
+        if (mapMarker) mapMarker.setLatLng([currentLat, currentLon]);
       }
-      
+
       debounceReverseGeocode(currentLat, currentLon);
     },
-    () => alert("Gagal akses GPS"), 
+    () => alert('Gagal akses GPS'),
     { enableHighAccuracy: true }
   );
 }
 
-function stopFollowGPS() { 
-  if (gpsWatchId) { 
-    navigator.geolocation.clearWatch(gpsWatchId); 
-    gpsWatchId = null; 
-  } 
+function stopFollowGPS() {
+  if (gpsWatchId) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
 }
 
 function setupGPSButton(gpsBtn, gpsFollowBtn) {
   gpsBtn.addEventListener('click', () => {
-    followGPS = false; 
-    stopFollowGPS(); 
-    gpsFollowBtn.textContent = "🧭 Ikuti GPS: OFF";
-    
-    if (!navigator.geolocation) return alert("GPS tidak didukung");
-    
-    gpsBtn.innerHTML = "⏳ Mencari...";
+    followGPS = false;
+    stopFollowGPS();
+    gpsFollowBtn.textContent = 'Ikuti GPS: OFF';
+
+    if (!navigator.geolocation) return alert('GPS tidak didukung');
+
+    gpsBtn.innerHTML = 'Mencari...';
     navigator.geolocation.getCurrentPosition(async (p) => {
-      currentLat = p.coords.latitude; 
+      currentLat = p.coords.latitude;
       currentLon = p.coords.longitude;
-      
+
       await debounceReverseGeocode(currentLat, currentLon);
-      gpsBtn.innerHTML = "📍 Cek GPS";
-      
-      if (mapInstance) { 
-        mapInstance.setView([currentLat, currentLon], 16); 
-        if (mapMarker) mapMarker.setLatLng([currentLat, currentLon]); 
+      gpsBtn.innerHTML = 'Cek GPS';
+
+      if (mapInstance) {
+        mapInstance.setView([currentLat, currentLon], 16);
+        if (mapMarker) mapMarker.setLatLng([currentLat, currentLon]);
       }
-    }, (err) => { 
-      alert("Gagal akses GPS."); 
-      gpsBtn.innerHTML = "📍 Cek GPS"; 
+    }, (err) => {
+      alert('Gagal akses GPS.');
+      gpsBtn.innerHTML = 'Cek GPS';
     }, { enableHighAccuracy: true });
   });
 
   gpsFollowBtn.addEventListener('click', () => {
     followGPS = !followGPS;
-    gpsFollowBtn.textContent = followGPS ? "🧭 Ikuti GPS: ON" : "🧭 Ikuti GPS: OFF";
-    if (followGPS) startFollowGPS(); 
+    gpsFollowBtn.textContent = followGPS ? 'Ikuti GPS: ON' : 'Ikuti GPS: OFF';
+    if (followGPS) startFollowGPS();
     else stopFollowGPS();
   });
 }
 
+/* ---- ESRI BASEMAP ---- */
 function initLeafletMap() {
   if (mapInstance) return;
-  
+  const key = esriKey();
+
   mapInstance = L.map('mapContainer').setView([currentLat, currentLon], 13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapInstance);
-  
-  const geocoder = L.Control.geocoder({ defaultMarkGeocode: false })
-    .on('markgeocode', function(e) {
-      const bbox = e.geocode.center; 
-      mapInstance.setView([bbox.lat, bbox.lng], 16); 
-      updateMarkerPosition(bbox.lat, bbox.lng);
-    })
-    .addTo(mapInstance);
-  
-  mapInstance.on('click', (e) => { 
-    updateMarkerPosition(e.latlng.lat, e.latlng.lng); 
+
+  const streets = L.esri.basemapLayer('Streets', { token: key });
+  const imagery = L.esri.basemapLayer('Imagery', { token: key });
+  const imageryLabels = L.esri.basemapLayer('ImageryLabels', { token: key });
+  const satellite = L.layerGroup([imagery, imageryLabels]);
+
+  streets.addTo(mapInstance);
+  L.control.layers({ 'Peta Jalan': streets, 'Satelit': satellite }, null, { position: 'topright' }).addTo(mapInstance);
+
+  mapInstance.on('click', (e) => {
+    updateMarkerPosition(e.latlng.lat, e.latlng.lng);
   });
 }
 
 function updateMarkerPosition(lat, lon) {
-  currentLat = lat; 
+  currentLat = lat;
   currentLon = lon;
-  followGPS = false; 
+  followGPS = false;
   stopFollowGPS();
-  
-  const gpsFollowBtn = document.getElementById('gpsFollowBtn');
-  if (gpsFollowBtn) gpsFollowBtn.textContent = "🧭 Ikuti GPS: OFF";
 
-  if (mapMarker) { 
-    mapMarker.setLatLng([lat, lon]); 
+  const gpsFollowBtn = document.getElementById('gpsFollowBtn');
+  if (gpsFollowBtn) gpsFollowBtn.textContent = 'Ikuti GPS: OFF';
+
+  if (mapMarker) {
+    mapMarker.setLatLng([lat, lon]);
   } else {
     mapMarker = L.marker([lat, lon], { draggable: true }).addTo(mapInstance);
+    updateMarkerPopup();
     mapMarker.on('dragend', (e) => {
-      const pos = e.target.getLatLng(); 
-      currentLat = pos.lat; 
+      const pos = e.target.getLatLng();
+      currentLat = pos.lat;
       currentLon = pos.lng;
-      
-      followGPS = false; 
+
+      followGPS = false;
       stopFollowGPS();
-      
-      if (gpsFollowBtn) gpsFollowBtn.textContent = "🧭 Ikuti GPS: OFF";
+
+      if (gpsFollowBtn) gpsFollowBtn.textContent = 'Ikuti GPS: OFF';
       debounceReverseGeocode(currentLat, currentLon);
     });
   }
-  
+
   debounceReverseGeocode(lat, lon);
 }
 
@@ -204,23 +301,24 @@ function setupMapButton(mapBtn, mapModal, closeMapBtn, gpsFollowBtn) {
   mapBtn.addEventListener('click', () => {
     mapModal.style.display = 'flex';
     setTimeout(() => {
-      initLeafletMap(); 
-      mapInstance.invalidateSize(); 
+      initLeafletMap();
+      mapInstance.invalidateSize();
       mapInstance.setView([currentLat, currentLon], 15);
-      
-      if (mapMarker) { 
-        mapMarker.setLatLng([currentLat, currentLon]); 
+
+      if (mapMarker) {
+        mapMarker.setLatLng([currentLat, currentLon]);
       } else {
         mapMarker = L.marker([currentLat, currentLon], { draggable: true }).addTo(mapInstance);
+        updateMarkerPopup();
         mapMarker.on('dragend', (e) => {
-          const pos = e.target.getLatLng(); 
-          currentLat = pos.lat; 
+          const pos = e.target.getLatLng();
+          currentLat = pos.lat;
           currentLon = pos.lng;
-          
-          followGPS = false; 
+
+          followGPS = false;
           stopFollowGPS();
-          
-          if (gpsFollowBtn) gpsFollowBtn.textContent = "🧭 Ikuti GPS: OFF";
+
+          if (gpsFollowBtn) gpsFollowBtn.textContent = 'Ikuti GPS: OFF';
           debounceReverseGeocode(currentLat, currentLon);
         });
       }
@@ -228,41 +326,41 @@ function setupMapButton(mapBtn, mapModal, closeMapBtn, gpsFollowBtn) {
   });
 
   closeMapBtn.addEventListener('click', () => {
-    followGPS = false; 
-    stopFollowGPS(); 
-    gpsFollowBtn.textContent = "🧭 Ikuti GPS: OFF";
+    followGPS = false;
+    stopFollowGPS();
+    gpsFollowBtn.textContent = 'Ikuti GPS: OFF';
     mapModal.style.display = 'none';
   });
 }
 
 function setupLocationInput(locInput, suggestionsBox, gpsFollowBtn) {
   let searchDebounce = null;
-  
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".location-wrapper")) {
-      suggestionsBox.style.display = "none";
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.location-wrapper')) {
+      suggestionsBox.style.display = 'none';
     }
   });
 
-  locInput.addEventListener("input", () => {
-    followGPS = false; 
-    stopFollowGPS(); 
-    gpsFollowBtn.textContent = "🧭 Ikuti GPS: OFF";
-    
+  locInput.addEventListener('input', () => {
+    followGPS = false;
+    stopFollowGPS();
+    gpsFollowBtn.textContent = 'Ikuti GPS: OFF';
+
     const query = locInput.value.split('\n')[0].replace(/[^\w\s.,-]/gi, '').trim();
-    
-    if (query.length < 3) { 
-      suggestionsBox.style.display = "none"; 
-      return; 
+
+    if (query.length < 3) {
+      suggestionsBox.style.display = 'none';
+      return;
     }
-    
+
     if (searchDebounce) clearTimeout(searchDebounce);
-    searchDebounce = setTimeout(() => { 
-      searchLocation(query, suggestionsBox, locInput, gpsFollowBtn, mapInstance); 
+    searchDebounce = setTimeout(() => {
+      searchLocation(query, suggestionsBox, locInput, gpsFollowBtn, mapInstance);
     }, 500);
   });
 
-  locInput.addEventListener("scroll", () => { 
-    suggestionsBox.style.display = "none"; 
+  locInput.addEventListener('scroll', () => {
+    suggestionsBox.style.display = 'none';
   });
 }
