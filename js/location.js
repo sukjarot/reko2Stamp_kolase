@@ -76,7 +76,7 @@ async function esriFindCandidates(query) {
     f: 'json',
     token: key,
     SingleLine: query,
-    maxLocations: '5',
+    maxLocations: '3',
     outFields: 'Match_addr,PlaceName,Addr_type',
     forStorage: 'false',
     location: currentLon + ',' + currentLat,
@@ -101,6 +101,8 @@ async function searchLocation(query, suggestionsBox, locInput, gpsFollowBtn, map
         name: name
       };
     });
+
+    results = results.slice(0, 3);
 
     if (!Array.isArray(results) || !results.length) {
       suggestionsBox.style.display = 'none';
