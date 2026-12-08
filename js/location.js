@@ -281,13 +281,11 @@ function initLeafletMap() {
   mapInstance = L.map('mapContainer').setView([currentLat, currentLon], 13);
 
   let streets;
-  let satellite;
+  let satellite = null;
+
   try {
     if (!key) throw new Error('API key Esri kosong');
     streets = L.esri.Vector.vectorBasemapLayer('ArcGIS:Streets', { apikey: key });
-    const imagery = L.esri.Vector.vectorBasemapLayer('ArcGIS:Imagery', { apikey: key });
-    const imageryLabels = L.esri.Vector.vectorBasemapLayer('ArcGIS:Imagery:Labels', { apikey: key });
-    satellite = L.layerGroup([imagery, imageryLabels]);
   } catch (err) {
     console.error('Basemap Esri gagal, memakai OpenStreetMap:', err);
     showLocationNotice('Peta Esri gagal dimuat, memakai peta OpenStreetMap.');
@@ -295,7 +293,15 @@ function initLeafletMap() {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors'
     });
-    satellite = null;
+  }
+
+  try {
+    const imagery = L.esri.basemapLayer('Imagery');
+    const imageryLabels = L.esri.basemapLayer('ImageryLabels');
+    satellite = L.layerGroup([imagery, imageryLabels]);
+  } catch (err) {
+    console.error('Satelit gagal dibuat:', err);
+    showLocationNotice('Layer satelit gagal dimuat.');
   }
 
   streets.addTo(mapInstance);

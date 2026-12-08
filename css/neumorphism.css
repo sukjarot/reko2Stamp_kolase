@@ -235,7 +235,8 @@ canvas, .app-layout .canvas-wrap canvas{
   border:none !important;
   box-shadow:var(--neu-out) !important;
 }
-.suggestion-item{ color:var(--neu-text) !important; border-bottom:1px solid rgba(255,255,255,.6) !important; }
+.suggestion-item{ color:var(--neu-text) !important; border-bottom:1px solid rgba(255,255,255,.6) !important; text-shadow:none !important; }
+.suggestion-item *{ text-shadow:none !important; }
 .suggestion-item:hover{ background:var(--neu-accent-soft) !important; color:var(--neu-accent-dark) !important; }
 #storageInfo{
   background:var(--neu-bg) !important;
