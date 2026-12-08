@@ -68,5 +68,8 @@ node_modules/
 # Esri API key yang dibuat saat runtime/deploy (jangan commit)
 js/esri-key.js
 
+# File cadangan lokal
+*.bak
+
 # dataconnect generated files
 .dataconnect
