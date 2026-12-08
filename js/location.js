@@ -113,23 +113,6 @@ async function searchLocation(query, suggestionsBox, locInput, gpsFollowBtn, map
     results.forEach(item => {
       const div = document.createElement('div');
       div.className = 'suggestion-item';
-      div.style.display = 'flex';
-      div.style.alignItems = 'center';
-      div.style.gap = '10px';
-
-      const ph = document.createElement('span');
-      ph.textContent = 'LOC';
-      ph.style.width = '48px';
-      ph.style.height = '48px';
-      ph.style.display = 'flex';
-      ph.style.alignItems = 'center';
-      ph.style.justifyContent = 'center';
-      ph.style.fontSize = '11px';
-      ph.style.fontWeight = '700';
-      ph.style.background = 'rgba(255,255,255,.08)';
-      ph.style.borderRadius = '8px';
-      ph.style.flexShrink = '0';
-      div.appendChild(ph);
 
       const txt = document.createElement('div');
       txt.style.minWidth = '0';
