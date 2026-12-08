@@ -65,5 +65,8 @@ node_modules/
 # dotenv environment variables file
 .env
 
+# Esri API key yang dibuat saat runtime/deploy (jangan commit)
+js/esri-key.js
+
 # dataconnect generated files
 .dataconnect

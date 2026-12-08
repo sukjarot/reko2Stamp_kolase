@@ -77,11 +77,11 @@ Camera functionality:
 
 #### 4. **js/location.js** - Location & Map
 GPS, geocoding, and map features:
-- `searchLocation()` - Search locations via LocationIQ API
-- `reverseGeocode()` - Get address from coordinates
+- `searchLocation()` - Search locations (autocomplete) via Esri ArcGIS Geocoding API
+- `reverseGeocode()` - Get address from coordinates (Esri reverseGeocode)
 - `startFollowGPS()`, `stopFollowGPS()` - GPS tracking
 - `setupGPSButton()` - Initialize GPS button listeners
-- `initLeafletMap()` - Initialize map
+- `initLeafletMap()` - Initialize map (Esri vector basemap with OpenStreetMap fallback, plus Esri geosearch control)
 - `updateMarkerPosition()` - Update map marker
 - `setupMapButton()` - Initialize map button listeners
 - `setupLocationInput()` - Initialize location input with autocomplete
@@ -276,3 +276,16 @@ Follow the modular structure when adding new features.
 
 **Last Updated:** April 2026
 **Version:** 2.5
+
+---
+
+## Esri API Key
+
+API key Esri tidak ditulis di source code.
+
+- **Lokal**: simpan di file `.env` (`ESRI_API_KEY=...`). `server.js` membaca `.env` dan menyajikan `/js/esri-key.js` secara dinamis.
+- **Deploy**: workflow GitHub membuat `js/esri-key.js` dari secret `ESRI_API_KEY` sebelum `firebase deploy`.
+- `js/esri-config.js` membaca key dari `window.ESRI_API_KEY`.
+- `.env` dan `js/esri-key.js` ada di `.gitignore`.
+- Key dibatasi referer di dashboard Esri: daftarkan domain Firebase dan `http://localhost:8000/` untuk uji lokal.
+- Library peta: `esri-leaflet`, `esri-leaflet-vector`, dan `esri-leaflet-geocoder` (versi dipatok di `index.html`).

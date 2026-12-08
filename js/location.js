@@ -16,6 +16,30 @@ function esriKey() {
   return (window.ESRI_CONFIG && window.ESRI_CONFIG.apiKey) || '';
 }
 
+/* Pesan singkat ke pengguna (memakai showToast di app.js bila tersedia) */
+function showLocationNotice(message) {
+  if (typeof showToast === 'function') {
+    showToast(message, 'error');
+  } else {
+    console.warn(message);
+  }
+}
+
+/* Esri mengembalikan error (mis. 498/499 token tidak valid) di dalam JSON, bukan lewat status HTTP */
+function handleEsriError(data) {
+  if (data && data.error) {
+    const code = data.error.code;
+    console.error('Esri error:', data.error);
+    if (code === 498 || code === 499 || code === 403) {
+      showLocationNotice('API key Esri ditolak. Periksa key dan domain yang diizinkan.');
+    } else {
+      showLocationNotice('Layanan lokasi Esri gagal (kode ' + code + ').');
+    }
+    return true;
+  }
+  return false;
+}
+
 function updateMarkerPopup() {
   if (!mapMarker) return;
   let html = '';
@@ -61,6 +85,7 @@ async function esriFindCandidates(query) {
   const url = 'https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?' + params.toString();
   const res = await fetch(url);
   const data = await res.json();
+  if (handleEsriError(data)) return [];
   return (data && data.candidates) || [];
 }
 
@@ -165,6 +190,7 @@ async function reverseGeocode(lat, lon) {
     const url = 'https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?' + params.toString();
     const res = await fetch(url);
     const data = await res.json();
+    handleEsriError(data);
 
     const addr = data && data.address;
     const label = addr && (addr.Match_addr || addr.LongLabel || addr.Address);
@@ -226,7 +252,7 @@ function setupGPSButton(gpsBtn, gpsFollowBtn) {
       currentLat = p.coords.latitude;
       currentLon = p.coords.longitude;
 
-      await debounceReverseGeocode(currentLat, currentLon);
+      await reverseGeocode(currentLat, currentLon);
       gpsBtn.innerHTML = 'Cek GPS';
 
       if (mapInstance) {
@@ -254,13 +280,55 @@ function initLeafletMap() {
 
   mapInstance = L.map('mapContainer').setView([currentLat, currentLon], 13);
 
-  const streets = L.esri.basemapLayer('Streets', { token: key });
-  const imagery = L.esri.basemapLayer('Imagery', { token: key });
-  const imageryLabels = L.esri.basemapLayer('ImageryLabels', { token: key });
-  const satellite = L.layerGroup([imagery, imageryLabels]);
+  let streets;
+  let satellite;
+  try {
+    if (!key) throw new Error('API key Esri kosong');
+    streets = L.esri.Vector.vectorBasemapLayer('ArcGIS:Streets', { apikey: key });
+    const imagery = L.esri.Vector.vectorBasemapLayer('ArcGIS:Imagery', { apikey: key });
+    const imageryLabels = L.esri.Vector.vectorBasemapLayer('ArcGIS:Imagery:Labels', { apikey: key });
+    satellite = L.layerGroup([imagery, imageryLabels]);
+  } catch (err) {
+    console.error('Basemap Esri gagal, memakai OpenStreetMap:', err);
+    showLocationNotice('Peta Esri gagal dimuat, memakai peta OpenStreetMap.');
+    streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    });
+    satellite = null;
+  }
 
   streets.addTo(mapInstance);
-  L.control.layers({ 'Peta Jalan': streets, 'Satelit': satellite }, null, { position: 'topright' }).addTo(mapInstance);
+  const baseLayers = { 'Peta Jalan': streets };
+  if (satellite) baseLayers['Satelit'] = satellite;
+  L.control.layers(baseLayers, null, { position: 'topright' }).addTo(mapInstance);
+
+  /* ---- Pencarian lokasi di peta (Esri Geocoder) ---- */
+  try {
+    const searchControl = L.esri.Geocoding.geosearch({
+      position: 'topleft',
+      placeholder: 'Cari lokasi...',
+      useMapBounds: false,
+      providers: [
+        L.esri.Geocoding.arcgisOnlineProvider({
+          apikey: key,
+          countries: 'IDN'
+        })
+      ]
+    }).addTo(mapInstance);
+
+    searchControl.on('results', (data) => {
+      if (!data || !data.results || !data.results.length) return;
+      const r = data.results[0];
+      const props = r.properties || {};
+      lastPlaceImage = null;
+      lastPlaceName = props.PlaceName || (r.text || '').split(',')[0] || lastPlaceName;
+      mapInstance.setView([r.latlng.lat, r.latlng.lng], 16);
+      updateMarkerPosition(r.latlng.lat, r.latlng.lng);
+    });
+  } catch (err) {
+    console.error('Pencarian peta Esri gagal dibuat:', err);
+  }
 
   mapInstance.on('click', (e) => {
     updateMarkerPosition(e.latlng.lat, e.latlng.lng);

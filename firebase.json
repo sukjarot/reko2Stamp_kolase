@@ -4,6 +4,7 @@
     "ignore": [
       "firebase.json",
       "**/.*",
+      "**/*.bak",
       ".git",
       ".git/**",
       ".firebase",

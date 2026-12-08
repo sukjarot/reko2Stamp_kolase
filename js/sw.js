@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reko2stamp.kolase-v20';
+const CACHE_NAME = 'reko2stamp.kolase-v21';
 const APP_ROOT = new URL(self.registration.scope || './', self.location.href);
 
 const ASSETS_TO_CACHE = [
@@ -96,7 +96,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  if (request.method !== 'GET' || isNetworkOnly(url)) {
+  // Key Esri selalu diambil dari jaringan (jangan di-cache)
+  if (request.method !== 'GET' || isNetworkOnly(url) || url.pathname.endsWith('/js/esri-key.js')) {
     return;
   }
 

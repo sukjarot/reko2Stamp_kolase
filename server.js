@@ -5,6 +5,25 @@ const path = require('path');
 const PORT = Number(process.env.PORT) || 8000;
 const ROOT_DIR = __dirname;
 
+// Baca .env sederhana (KEY=VALUE) tanpa dependensi tambahan
+function loadEnv() {
+  try {
+    const raw = fs.readFileSync(path.join(ROOT_DIR, '.env'), 'utf8');
+    raw.split(/\r?\n/).forEach((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) return;
+      const idx = trimmed.indexOf('=');
+      if (idx < 1) return;
+      const name = trimmed.slice(0, idx).trim();
+      const value = trimmed.slice(idx + 1).trim().replace(/^['"]|['"]$/g, '');
+      if (!(name in process.env)) process.env[name] = value;
+    });
+  } catch (e) {
+    // .env tidak ada: lanjut tanpa key
+  }
+}
+loadEnv();
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -29,6 +48,25 @@ function resolveFilePath(requestPath) {
 
 const server = http.createServer((req, res) => {
   const requestUrl = new URL(req.url, `http://${req.headers.host}`);
+  // Sajikan key Esri dari environment (tidak ada di source code)
+  if (requestUrl.pathname === '/js/esri-key.js') {
+    const key = process.env.ESRI_API_KEY || '';
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    res.end('window.ESRI_API_KEY = ' + JSON.stringify(key) + ';');
+    return;
+  }
+
+  // Blokir file tersembunyi/rahasia (.env, .git, .bak, dll.)
+  const segments = decodeURIComponent(requestUrl.pathname).split(/[\\/]+/);
+  if (segments.some((s) => s.startsWith('.') && s !== '') || /\.bak$/i.test(requestUrl.pathname)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('404 - File not found');
+    return;
+  }
+
   const filePath = resolveFilePath(requestUrl.pathname);
 
   fs.stat(filePath, (err, stats) => {

@@ -1,20 +1,21 @@
 /* ===========================
    ESRI ARCGIS LOCATION PLATFORM CONFIG
    ===========================
-   API key Esri. Dipakai untuk basemap tiles (Street/Imagery)
-   dan geocoding (forward + reverse) lewat Esri Leaflet.
+   API key TIDAK ditulis di file ini.
+   Key dibaca dari window.ESRI_API_KEY yang diisi oleh js/esri-key.js:
+     - Lokal  : server.js membuat js/esri-key.js dari ESRI_API_KEY di file .env
+     - Deploy : workflow GitHub membuat js/esri-key.js dari secret ESRI_API_KEY
+   js/esri-key.js ada di .gitignore dan tidak boleh di-commit.
 
-   PENTING: key ini DIBATASI REFERER ke domain:
-     https://reko2stamp-kolase.web.app/
-   Artinya geocoding HANYA berhasil bila halaman dijalankan dari domain itu
-   (atau domain yang terdaftar di dashboard Esri). Dari localhost akan 498.
-
-   JANGAN commit key ini ke repo publik.
+   CATATAN: key dibatasi REFERER di dashboard Esri. Pastikan domain tempat
+   aplikasi dijalankan (mis. https://reko2stamp-kolase.web.app/ dan
+   http://localhost:8000/ untuk uji lokal) sudah terdaftar, jika tidak
+   geocoding dan tile peta akan gagal (kode 498/499).
 */
 window.ESRI_CONFIG = {
-  apiKey: 'AAPTaKzxakIc1f1aTMXfn57S1Mw..kY9uDB7oEE8cUHGi096hZwaVNzO0m10BH5-6VFrlFzfnexYaIhWo-uEwxR8-W9v0dAjsd2SzzTT7ZfhVZucSpv8bRX3h0wtQVvthI_mvmdcNtEOaz73f9NzwQ9arZGRgjf6s0FQgiqBpulk1Qb4-szyuqhZNO3oI0xQ1-rWyRrTkRI55oLeSjEFuRr03HVTdSgHRVw4TtpSEBLHmr6m8vpBAh37hP016TjGUMvc1iF0al2FK7kZj_w..AT1_hjWcgpVY',
+  apiKey: window.ESRI_API_KEY || '',
   basemap: 'streets-navigation-vector',
   center: [-7.605, 111.905],
-  // Perkiraan kadaluarsa API key (~1 tahun sejak dibuat). Ubah bila key dirotasi.
+  // Perkiraan kadaluarsa API key. Ubah bila key dirotasi.
   expiresAt: '2027-12-07'
 };

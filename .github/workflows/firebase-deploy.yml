@@ -21,6 +21,12 @@ jobs:
         with:
           node-version: '18'
 
+      - name: Generate Esri API key file
+        run: |
+          node -e "if(!process.env.ESRI_API_KEY){console.error('Secret ESRI_API_KEY belum diset');process.exit(1)}require('fs').writeFileSync('js/esri-key.js','window.ESRI_API_KEY = '+JSON.stringify(process.env.ESRI_API_KEY)+';\n')"
+        env:
+          ESRI_API_KEY: ${{ secrets.ESRI_API_KEY }}
+
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
