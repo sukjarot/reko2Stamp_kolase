@@ -502,7 +502,6 @@ canvas,
   border-radius: 8px;
   max-height: 180px;
   overflow-y: auto;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
   display: none;
 }
 

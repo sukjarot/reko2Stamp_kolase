@@ -233,7 +233,7 @@ canvas, .app-layout .canvas-wrap canvas{
 .suggestions-list{
   background:var(--neu-bg) !important;
   border:none !important;
-  box-shadow:var(--neu-out) !important;
+  box-shadow:none !important;
 }
 .suggestion-item{ color:var(--neu-text) !important; border-bottom:1px solid rgba(255,255,255,.6) !important; text-shadow:none !important; }
 .suggestion-item *{ text-shadow:none !important; }
