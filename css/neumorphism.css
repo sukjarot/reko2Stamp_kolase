@@ -238,6 +238,7 @@ canvas, .app-layout .canvas-wrap canvas{
 .suggestion-item{ color:var(--neu-text) !important; border-bottom:1px solid rgba(255,255,255,.6) !important; text-shadow:none !important; }
 .suggestion-item *{ text-shadow:none !important; }
 .suggestion-item:hover{ background:var(--neu-accent-soft) !important; color:var(--neu-accent-dark) !important; }
+.suggestions-list, .suggestions-list * { text-shadow: none !important; filter: none !important; -webkit-text-stroke: 0 !important; }
 #storageInfo{
   background:var(--neu-bg) !important;
   color:var(--neu-text-2) !important;

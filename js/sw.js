@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reko2stamp.kolase-v22';
+const CACHE_NAME = 'reko2stamp.kolase-v23';
 const APP_ROOT = new URL(self.registration.scope || './', self.location.href);
 
 const ASSETS_TO_CACHE = [
