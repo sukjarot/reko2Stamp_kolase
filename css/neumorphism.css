@@ -143,6 +143,13 @@ canvas, .app-layout .canvas-wrap canvas{
   font-weight:700 !important;
   transition: box-shadow .15s ease, transform .12s ease, background .15s ease !important;
 }
+label.file-btn, .btn-camera, .gps-btn, .map-btn-style{
+  background:var(--neu-bg) !important;
+  color:var(--neu-text) !important;
+}
+label.file-btn:hover, .btn-camera:hover, .gps-btn:hover, .map-btn-style:hover{
+  background:var(--neu-bg-2) !important;
+}
 .main-btn:active, .file-btn:active, .btn-camera:active, .gps-btn:active, .map-btn-style:active,
 .stamp-align-btn:active, .btn-adjust:active{
   box-shadow:var(--neu-in-sm) !important;
