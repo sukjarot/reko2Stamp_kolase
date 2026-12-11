@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reko2stamp.kolase-v27';
+const CACHE_NAME = 'reko2stamp.kolase-v28';
 const APP_ROOT = new URL(self.registration.scope || './', self.location.href);
 
 const ASSETS_TO_CACHE = [
@@ -11,7 +11,6 @@ const ASSETS_TO_CACHE = [
   './js/canvas-utils.js',
   './js/camera.js',
   './js/esri-config.js',
-  './js/api-key-notice.js',
   './js/location.js',
   './js/storage.js',
   './manifest.json',
