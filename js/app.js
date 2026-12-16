@@ -1528,7 +1528,7 @@ if (canvasContainer) {
   });
 
   canvasContainer.addEventListener('click', () => {
-    if (!window.matchMedia('(max-width: 768px)').matches && imgLoaded) return;
+    if (!window.matchMedia('(max-width: 768px)').matches) return;
 
     if (canvasGestureMoved) {
       canvasTapStart = null;

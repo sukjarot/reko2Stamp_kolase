@@ -110,11 +110,60 @@ function buildStampText(stamp) {
   return text;
 }
 
+function getWrappedTextLines(ctx, text, maxWidth) {
+  const width = Math.max(1, maxWidth);
+  const lines = [];
+
+  text.split('\n').forEach((paragraph) => {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      lines.push('');
+      return;
+    }
+
+    let line = '';
+    words.forEach((word) => {
+      const candidate = line ? `${line} ${word}` : word;
+      if (ctx.measureText(candidate).width <= width) {
+        line = candidate;
+        return;
+      }
+
+      if (line) {
+        lines.push(line);
+        line = '';
+      }
+
+      if (ctx.measureText(word).width <= width) {
+        line = word;
+        return;
+      }
+
+      let segment = '';
+      Array.from(word).forEach((character) => {
+        const nextSegment = segment + character;
+        if (segment && ctx.measureText(nextSegment).width > width) {
+          lines.push(segment);
+          segment = character;
+        } else {
+          segment = nextSegment;
+        }
+      });
+      line = segment;
+    });
+
+    if (line) lines.push(line);
+  });
+
+  return lines;
+}
+
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-  const lines = text.split('\n');
+  const lines = getWrappedTextLines(ctx, text, maxWidth);
   for (let i = 0; i < lines.length; i++) {
-    ctx.fillText(lines[i], x, y + (i * lineHeight), maxWidth);
+    ctx.fillText(lines[i], x, y + (i * lineHeight));
   }
+  return lines;
 }
 
 // [UPDATED] Use the selected font with Arial/sans-serif fallback.
@@ -158,12 +207,12 @@ function getTextBoundingBox(ctx, stamp) {
   const text = buildStampText(stamp);
   if (!text.trim()) return null;
 
-  const lines = text.split('\n');
   const lineHeight = stamp.size * 1.25;
   const textAlign = getStampTextAlign(stamp);
 
   ctx.save();
   ctx.font = getStampFont(stamp);
+  const lines = getWrappedTextLines(ctx, text, getStampMaxWidth(stamp, ctx.canvas.width));
 
   let maxWidth = 0;
   lines.forEach((line) => {

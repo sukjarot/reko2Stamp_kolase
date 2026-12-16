@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Reko2stamp">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Reko2stamp.kolase</title>
+  <title>Reko2Stamp.kolase</title>
   
   <!-- PWA & ICONS -->
   <link rel="manifest" href="manifest.json">
@@ -45,15 +45,31 @@
 </head>
 
 <body>
-  <header class="app-brand" aria-label="Reko2stamp.kolase">
-    <span class="app-brand-mark" aria-hidden="true">R</span>
-    <span class="app-brand-text">Reko2stamp<span class="app-brand-accent">.kolase</span></span>
-  </header>
-
   <main class="app-layout">
-    <section class="canvas-wrap" id="canvasContainer" aria-label="Area pratinjau foto. Ketuk pada tampilan mobile untuk menambahkan foto.">
-      <canvas id="canvas"></canvas>
-    </section>
+    <div class="canvas-workspace">
+      <header class="app-brand" aria-label="Reko2stamp.kolase">
+        <span class="app-brand-mark" aria-hidden="true">R</span>
+        <span class="app-brand-text">Reko2stamp<span class="app-brand-accent">.kolase</span></span>
+      </header>
+
+      <section class="canvas-wrap" id="canvasContainer" aria-label="Area pratinjau foto. Ketuk pada tampilan mobile untuk menambahkan foto.">
+        <canvas id="canvas"></canvas>
+      </section>
+
+      <div class="control-card layout-card">
+        <div class="control-card-title">Layout &amp; Edit</div>
+        <label class="layout-picker-label" for="layoutSelect">Layout Kolase</label>
+        <select id="layoutSelect" aria-label="Pilih layout kolase">
+          <option value="vertical">2 Foto: Atas–Bawah</option>
+          <option value="horizontal">2 Foto: Kiri–Kanan</option>
+          <option value="top1_bottom2">3 Foto: 1 Atas, 2 Bawah</option>
+          <option value="top2_bottom1">3 Foto: 2 Atas, 1 Bawah</option>
+          <option value="left_big_right2">3 Foto: Kiri Besar</option>
+          <option value="vertical_3">3 Foto: Atas–Bawah</option>
+        </select>
+        <div class="action-grid quick-action-grid"><button id="resetView" class="main-btn btn-secondary" type="button">Reset</button><button id="rotateBtn" class="main-btn btn-secondary" type="button">Putar</button><button id="toggleCrop" class="main-btn btn-secondary" type="button">Potong</button></div>
+      </div>
+    </div>
 
     <aside class="controls" aria-label="Panel kontrol editor">
       <div class="dashboard-sticky-header" aria-label="Aksi utama">
@@ -72,26 +88,11 @@
         <button id="clearBtn" class="main-btn btn-danger compact-action" type="button">Hapus Foto</button>
       </div>
 
-      <div class="control-card layout-card">
-        <div class="control-card-title">Layout &amp; Edit</div>
-        <label class="layout-picker-label" for="layoutSelect">Layout Kolase</label>
-        <select id="layoutSelect" aria-label="Pilih layout kolase">
-          <option value="auto">Otomatis</option>
-          <option value="vertical">2 Foto: Atas–Bawah</option>
-          <option value="horizontal">2 Foto: Kiri–Kanan</option>
-          <option value="top1_bottom2">3 Foto: 1 Atas, 2 Bawah</option>
-          <option value="top2_bottom1">3 Foto: 2 Atas, 1 Bawah</option>
-          <option value="left_big_right2">3 Foto: Kiri Besar</option>
-          <option value="vertical_3">3 Foto: Atas–Bawah</option>
-        </select>
-        <div class="action-grid quick-action-grid"><button id="resetView" class="main-btn btn-secondary" type="button">Reset</button><button id="rotateBtn" class="main-btn btn-secondary" type="button">Putar</button><button id="toggleCrop" class="main-btn btn-secondary" type="button">Potong</button></div>
-      </div>
-
       <div class="control-card data-card">
         <div class="control-card-title">Cap &amp; Data</div>
         <div class="data-input-grid"><div><label for="dtInput">Waktu</label><div class="input-with-icon"><span aria-hidden="true">◷</span><input type="datetime-local" id="dtInput"></div></div><div class="date-toggle"><label for="showDateToggle">Tampilkan waktu</label><label class="switch"><input type="checkbox" id="showDateToggle" checked><span class="slider"></span></label></div></div>
         <label for="locInput">Lokasi / Catatan</label>
-        <div class="location-wrapper input-with-icon location-input"><span aria-hidden="true">⌖</span><textarea id="locInput" rows="2" placeholder="Ketik lokasi atau gunakan GPS..."></textarea><div id="suggestions" class="suggestions-list"></div></div>
+        <div class="location-wrapper input-with-icon location-input"><span aria-hidden="true">⌖</span><textarea id="locInput" rows="2" wrap="soft" placeholder="Ketik lokasi atau gunakan GPS..."></textarea><div id="suggestions" class="suggestions-list"></div></div>
         <div class="location-btn-group"><button id="gpsBtn" class="gps-btn" type="button">GPS</button><button id="gpsFollowBtn" class="gps-btn" type="button">Ikuti GPS: OFF</button><button id="mapBtn" class="map-btn-style" type="button">Peta</button></div>
         <div class="stamp-align-card">
           <div class="stamp-align-header"><span>Justifikasi</span><span class="stamp-align-badge">Cap</span></div>
