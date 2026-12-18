@@ -59,15 +59,22 @@
       <div class="control-card layout-card">
         <div class="control-card-title">Layout &amp; Edit</div>
         <label class="layout-picker-label" for="layoutSelect">Layout Kolase</label>
-        <select id="layoutSelect" aria-label="Pilih layout kolase">
-          <option value="vertical">2 Foto: Atas–Bawah</option>
-          <option value="horizontal">2 Foto: Kiri–Kanan</option>
-          <option value="top1_bottom2">3 Foto: 1 Atas, 2 Bawah</option>
-          <option value="top2_bottom1">3 Foto: 2 Atas, 1 Bawah</option>
-          <option value="left_big_right2">3 Foto: Kiri Besar</option>
-          <option value="vertical_3">3 Foto: Atas–Bawah</option>
-        </select>
+        <div class="layout-picker" id="layoutPicker">
+          <select id="layoutSelect" aria-hidden="true" tabindex="-1">
+            <option value="vertical">2 Foto: Atas–Bawah</option>
+            <option value="horizontal">2 Foto: Kiri–Kanan</option>
+            <option value="top1_bottom2">3 Foto: 1 Atas, 2 Bawah</option>
+            <option value="top2_bottom1">3 Foto: 2 Atas, 1 Bawah</option>
+            <option value="left_big_right2">3 Foto: Kiri Besar</option>
+            <option value="vertical_3">3 Foto: Atas–Bawah</option>
+          </select>
+          <button id="layoutPickerButton" class="layout-picker-trigger" type="button" aria-label="Pilih layout kolase" aria-haspopup="listbox" aria-expanded="false" aria-controls="layoutPickerMenu">
+            <span id="layoutPickerValue">Pilih layout</span>
+            <span class="layout-picker-chevron" aria-hidden="true"></span>
+          </button>
+        </div>
         <div class="action-grid quick-action-grid"><button id="resetView" class="main-btn btn-secondary" type="button">Reset</button><button id="rotateBtn" class="main-btn btn-secondary" type="button">Putar</button><button id="toggleCrop" class="main-btn btn-secondary" type="button">Potong</button></div>
+        <div id="layoutPickerMenu" class="layout-picker-menu" role="listbox" aria-label="Pilih layout kolase" hidden></div>
       </div>
     </div>
 

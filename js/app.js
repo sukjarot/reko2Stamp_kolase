@@ -103,6 +103,10 @@ let canvasGestureMoved = false;
 // DOM Element References
 const addPhotoInput = document.getElementById('addPhotoInput');
 const layoutSelect = document.getElementById('layoutSelect');
+const layoutPicker = document.getElementById('layoutPicker');
+const layoutPickerButton = document.getElementById('layoutPickerButton');
+const layoutPickerValue = document.getElementById('layoutPickerValue');
+const layoutPickerMenu = document.getElementById('layoutPickerMenu');
 const dtInput = document.getElementById('dtInput');
 const showDateToggle = document.getElementById('showDateToggle');
 const locInput = document.getElementById('locInput');
@@ -173,8 +177,130 @@ if (dtInput) {
 }
 
 // Layout Picker Synchronization
+function getLayoutPickerOptions() {
+  return layoutPickerMenu ? Array.from(layoutPickerMenu.querySelectorAll('[role="option"]')) : [];
+}
+
+function setLayoutPickerOpen(isOpen, focusSelected = false, focusLast = false) {
+  if (!layoutPickerButton || !layoutPickerMenu) return;
+
+  layoutPickerMenu.hidden = !isOpen;
+  layoutPickerButton.setAttribute('aria-expanded', String(isOpen));
+
+  if (isOpen && focusSelected) {
+    const options = getLayoutPickerOptions();
+    const selectedIndex = options.findIndex(option => option.getAttribute('aria-selected') === 'true');
+    const targetIndex = selectedIndex >= 0 ? selectedIndex : (focusLast ? options.length - 1 : 0);
+    options[targetIndex]?.focus();
+  }
+}
+
+function initializeLayoutPicker() {
+  if (!layoutSelect || !layoutPickerMenu || !layoutPickerButton || !layoutPicker) return;
+
+  const optionElements = Array.from(layoutSelect.options).map(option => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'layout-menu-option';
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', 'false');
+    button.tabIndex = -1;
+    button.dataset.value = option.value;
+
+    const icon = document.createElement('span');
+    icon.className = `layout-option-icon layout-option-icon-${option.value}`;
+    icon.setAttribute('aria-hidden', 'true');
+    const cellCount = option.value === 'vertical' || option.value === 'horizontal' ? 2 : 3;
+    for (let index = 0; index < cellCount; index += 1) {
+      icon.appendChild(document.createElement('span'));
+    }
+
+    const label = document.createElement('span');
+    label.className = 'layout-menu-label';
+    label.textContent = option.textContent.trim();
+
+    const check = document.createElement('span');
+    check.className = 'layout-option-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.textContent = '✓';
+
+    button.append(icon, label, check);
+    button.addEventListener('click', () => {
+      layoutSelect.value = option.value;
+      layoutSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      setLayoutPickerOpen(false);
+      layoutPickerButton.focus();
+    });
+
+    return button;
+  });
+
+  layoutPickerMenu.replaceChildren(...optionElements);
+
+  layoutPickerButton.addEventListener('click', () => {
+    setLayoutPickerOpen(layoutPickerMenu.hidden);
+  });
+
+  layoutPickerButton.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !layoutPickerMenu.hidden) {
+      event.preventDefault();
+      setLayoutPickerOpen(false);
+      return;
+    }
+
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    setLayoutPickerOpen(true, true, event.key === 'ArrowUp');
+  });
+
+  layoutPickerMenu.addEventListener('keydown', event => {
+    const options = getLayoutPickerOptions();
+    const currentIndex = options.indexOf(document.activeElement);
+    let nextIndex = currentIndex;
+
+    if (event.key === 'ArrowDown') nextIndex = Math.min(currentIndex + 1, options.length - 1);
+    else if (event.key === 'ArrowUp') nextIndex = Math.max(currentIndex - 1, 0);
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = options.length - 1;
+    else if (event.key === 'Escape') {
+      event.preventDefault();
+      setLayoutPickerOpen(false);
+      layoutPickerButton.focus();
+      return;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    options[nextIndex]?.focus();
+  });
+
+  const closeIfFocusLeavesPicker = () => {
+    window.setTimeout(() => {
+      if (!layoutPicker.contains(document.activeElement) && !layoutPickerMenu.contains(document.activeElement)) {
+        setLayoutPickerOpen(false);
+      }
+    }, 0);
+  };
+  layoutPicker.addEventListener('focusout', closeIfFocusLeavesPicker);
+  layoutPickerMenu.addEventListener('focusout', closeIfFocusLeavesPicker);
+
+  document.addEventListener('pointerdown', event => {
+    if (!layoutPicker.contains(event.target) && !layoutPickerMenu.contains(event.target)) {
+      setLayoutPickerOpen(false);
+    }
+  });
+}
+
 function syncLayoutPicker() {
   if (layoutSelect) layoutSelect.value = selectedLayoutKey;
+  const selectedOption = layoutSelect?.selectedOptions[0];
+  if (layoutPickerValue) {
+    layoutPickerValue.textContent = selectedOption?.textContent.trim() || 'Pilih layout';
+  }
+  getLayoutPickerOptions().forEach(option => {
+    option.setAttribute('aria-selected', String(option.dataset.value === layoutSelect?.value));
+  });
 }
 
 function setSelectedLayoutKey(layoutKey) {
@@ -182,6 +308,7 @@ function setSelectedLayoutKey(layoutKey) {
   syncLayoutPicker();
 }
 
+initializeLayoutPicker();
 syncLayoutPicker();
 
 if (layoutSelect) {
