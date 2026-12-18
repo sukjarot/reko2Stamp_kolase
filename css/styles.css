@@ -867,6 +867,7 @@ canvas,
 input[type="range"] {
   flex: 1;
   height: 6px;
+  appearance: none;
   -webkit-appearance: none;
   background: #334155;
   border-radius: 4px;
@@ -874,6 +875,7 @@ input[type="range"] {
 }
 
 input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
   -webkit-appearance: none;
   width: 18px;
   height: 18px;
@@ -1077,23 +1079,24 @@ input[type="range"]::-webkit-slider-thumb:hover {
     width: 100%;
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 48px minmax(0, 1fr) auto;
+    grid-template-rows: 48px auto auto;
     position: relative;
-    flex: 1 1 48dvh;
+    flex: 0 0 auto;
     min-height: 0;
   }
 
   .app-layout .canvas-wrap {
     position: relative;
     inset: auto;
-    margin: 0 6px;
+    height: clamp(160px, 44dvh, 450px);
+    margin: 0 4px;
     padding: 6px;
   }
 
-  .layout-card {
+  .control-card.layout-card {
     display: flex !important;
     flex-wrap: nowrap;
-    margin: 0 10px 10px;
+    margin: 0 10px 1.5px;
     padding: 8px !important;
   }
 
@@ -1130,10 +1133,10 @@ input[type="range"]::-webkit-slider-thumb:hover {
   .app-layout .controls {
     order: 2;
     width: 100% !important;
-    flex: 0 1 52dvh !important;
+    flex: 1 1 0 !important;
     height: auto !important;
     min-height: 0;
-    max-height: 52dvh;
+    max-height: none;
     padding: 0 12px calc(18px + env(safe-area-inset-bottom)) !important;
     gap: 10px;
     border: 1px solid #1E293B;
