@@ -1086,8 +1086,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
   .app-layout .canvas-wrap {
     position: relative;
     inset: auto;
-    margin: 0 10px;
-    padding: 10px;
+    margin: 0 6px;
+    padding: 6px;
   }
 
   .layout-card {
@@ -1116,13 +1116,15 @@ input[type="range"]::-webkit-slider-thumb:hover {
   }
 
   .app-layout .canvas-wrap canvas {
-    max-width: calc(100% - 24px);
-    max-height: calc(100% - 24px);
+    width: auto !important;
+    height: auto !important;
+    max-width: calc(100% - 8px);
+    max-height: calc(100% - 8px);
   }
 
   .canvas-wrap::after {
     content: "Ketuk kanvas untuk menambah foto";
-    inset: 16px;
+    inset: 10px;
   }
 
   .app-layout .controls {
