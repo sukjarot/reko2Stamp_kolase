@@ -464,6 +464,34 @@ canvas,
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
+.control-card.media-card {
+  gap: 3px; /* jarak antara title dan slot list */
+  padding: 3px 12px; /* top/bottom 8px, left/right 12px */
+}
+
+.media-card .control-card-title {
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border-bottom: none;
+  align-items: center;
+  font-size: 0.70rem;
+}
+
+.media-card .control-card-title .card-status {
+  margin-left: auto;
+  font-size: 0.70rem;
+}
+
+.media-card .compact-action {
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  min-height: 24px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .control-card-title {
   display: flex;
   align-items: center;
