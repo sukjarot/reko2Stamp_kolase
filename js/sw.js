@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reko2stamp.kolase-v33';
+const CACHE_NAME = 'reko2stamp.kolase-v35';
 const APP_ROOT = new URL(self.registration.scope || './', self.location.href);
 
 const ASSETS_TO_CACHE = [
@@ -24,7 +24,7 @@ const ASSETS_TO_CACHE = [
 const NETWORK_ONLY_HOSTS = [
   'fonts.googleapis.com',
   'fonts.gstatic.com',
-  'fonts.cdnfonts.com',
+  'cdn.jsdelivr.net',
   'unpkg.com',
   'tile.openstreetmap.org',
   'www.openstreetmap.org',
