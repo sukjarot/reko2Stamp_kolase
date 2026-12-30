@@ -188,17 +188,10 @@ function getAlignedTextStartX(anchorX, textWidth, textAlign) {
 }
 
 function getStampMaxWidth(stamp, canvasWidth, padding = 20) {
-  const align = getStampTextAlign(stamp);
-
-  if (align === 'right') {
-    return Math.max(40, stamp.x - padding);
-  }
-
-  if (align === 'center') {
-    return Math.max(40, Math.min(stamp.x - padding, canvasWidth - stamp.x - padding) * 2);
-  }
-
-  return Math.max(40, canvasWidth - stamp.x - padding);
+  if (!canvasWidth) return 40;
+  const availableWidth = Math.max(40, canvasWidth - (padding * 2));
+  const defaultMaxWidth = 675;
+  return Math.min(defaultMaxWidth, availableWidth);
 }
 
 function getTextBoundingBox(ctx, stamp) {
