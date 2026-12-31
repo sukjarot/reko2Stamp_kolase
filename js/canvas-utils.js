@@ -194,8 +194,190 @@ function getStampMaxWidth(stamp, canvasWidth, padding = 20) {
   return Math.min(defaultMaxWidth, availableWidth);
 }
 
+function getStampStyle(stamp) {
+  return stamp && stamp.style === 'timemark' ? 'timemark' : 'classic';
+}
+
+function getTimemarkParts(stamp) {
+  const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  let timeStr = '';
+  let dateStr = '';
+  let dayStr = '';
+
+  if (stamp && stamp.showDate) {
+    const dt = new Date(stamp.dateTime);
+    if (!isNaN(dt)) {
+      const pad = (n) => n.toString().padStart(2, '0');
+      timeStr = `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+      dateStr = `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+      dayStr = days[dt.getDay()];
+    }
+  }
+
+  return {
+    timeStr,
+    dateStr,
+    dayStr,
+    location: ((stamp && stamp.location) || '').trim()
+  };
+}
+
+function getTimemarkLayout(ctx, stamp, canvasWidth) {
+  const parts = getTimemarkParts(stamp);
+  const hasHeader = !!parts.timeStr;
+  const hasLocation = !!parts.location;
+  if (!hasHeader && !hasLocation) return null;
+
+  const baseSize = stamp.size || 80;
+  const fontFamily = stamp.fontFamily || 'Arial';
+  const timeFontSize = Math.round(baseSize * 1.15);
+  const metaFontSize = Math.max(12, Math.round(baseSize * 0.42));
+  const locFontSize = Math.max(12, Math.round(baseSize * 0.45));
+  const locLineHeight = locFontSize * 1.3;
+  const lineThickness = Math.max(2, Math.round(baseSize * 0.055));
+  const dividerGap = Math.max(8, Math.round(baseSize * 0.22));
+  const locGapTop = hasHeader && hasLocation ? Math.max(10, Math.round(baseSize * 0.35)) : 0;
+
+  const timeFont = `bold ${timeFontSize}px "${fontFamily}", Arial, sans-serif`;
+  const metaFont = `600 ${metaFontSize}px "${fontFamily}", Arial, sans-serif`;
+  const locFont = `600 ${locFontSize}px "${fontFamily}", Arial, sans-serif`;
+
+  ctx.save();
+  let timeWidth = 0;
+  let metaWidth = 0;
+  let headerWidth = 0;
+  if (hasHeader) {
+    ctx.font = timeFont;
+    timeWidth = ctx.measureText(parts.timeStr).width;
+    ctx.font = metaFont;
+    metaWidth = Math.max(
+      ctx.measureText(parts.dateStr).width,
+      ctx.measureText(parts.dayStr).width
+    );
+    headerWidth = timeWidth + dividerGap + lineThickness + dividerGap + metaWidth;
+  }
+
+  let locLines = [];
+  let maxLocWidth = 0;
+  if (hasLocation) {
+    ctx.font = locFont;
+    locLines = getWrappedTextLines(ctx, parts.location, getStampMaxWidth(stamp, canvasWidth));
+    locLines.forEach((line) => {
+      const w = ctx.measureText(line).width;
+      if (w > maxLocWidth) maxLocWidth = w;
+    });
+  }
+  ctx.restore();
+
+  const totalWidth = Math.max(headerWidth, maxLocWidth);
+  const headerHeight = hasHeader ? timeFontSize : 0;
+  const locHeight = locLines.length * locLineHeight;
+  const totalHeight = headerHeight + locGapTop + locHeight;
+
+  return {
+    parts,
+    hasHeader,
+    hasLocation,
+    baseSize,
+    timeFontSize,
+    metaFontSize,
+    locFontSize,
+    locLineHeight,
+    lineThickness,
+    dividerGap,
+    locGapTop,
+    timeFont,
+    metaFont,
+    locFont,
+    timeWidth,
+    metaWidth,
+    headerWidth,
+    headerHeight,
+    locLines,
+    totalWidth,
+    totalHeight
+  };
+}
+
+function drawTimemarkStamp(ctx, stamp, canvasWidth) {
+  const layout = getTimemarkLayout(ctx, stamp, canvasWidth);
+  if (!layout) return;
+
+  const textAlign = getStampTextAlign(stamp);
+  const blockTop = stamp.y - layout.baseSize;
+  const headerStartX = getAlignedTextStartX(stamp.x, layout.headerWidth, textAlign);
+  const textColor = stamp.color || '#ffffff';
+  const alpha = (stamp.opacity ?? 90) / 100;
+  const shadowSize = Math.max(2, layout.baseSize / 15);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = textColor;
+  ctx.textBaseline = 'alphabetic';
+
+  if (layout.hasHeader) {
+    const timeBaselineY = blockTop + (layout.timeFontSize * 0.92);
+    const dividerTopY = blockTop + (layout.timeFontSize * 0.08);
+    const dividerHeight = Math.max(4, timeBaselineY - dividerTopY);
+    const dividerX = headerStartX + layout.timeWidth + layout.dividerGap;
+    const metaStartX = dividerX + layout.lineThickness + layout.dividerGap;
+
+    ctx.shadowColor = `rgba(0,0,0,${alpha})`;
+    ctx.shadowBlur = shadowSize;
+    ctx.shadowOffsetX = shadowSize / 2;
+    ctx.shadowOffsetY = shadowSize / 2;
+
+    ctx.font = layout.timeFont;
+    ctx.textAlign = 'left';
+    ctx.fillText(layout.parts.timeStr, headerStartX, timeBaselineY);
+
+    ctx.font = layout.metaFont;
+    ctx.fillText(layout.parts.dateStr, metaStartX, blockTop + (layout.timeFontSize * 0.42));
+    ctx.fillText(layout.parts.dayStr, metaStartX, blockTop + (layout.timeFontSize * 0.88));
+
+    // Vertical divider: Pure white (#FFFFFF) + thin black drop shadow
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1;
+    ctx.fillRect(dividerX, dividerTopY, layout.lineThickness, dividerHeight);
+    ctx.restore();
+  }
+
+  if (layout.locLines.length) {
+    ctx.font = layout.locFont;
+    ctx.fillStyle = textColor;
+    ctx.textAlign = textAlign;
+    ctx.shadowColor = `rgba(0,0,0,${alpha})`;
+    ctx.shadowBlur = shadowSize;
+    ctx.shadowOffsetX = shadowSize / 2;
+    ctx.shadowOffsetY = shadowSize / 2;
+
+    const locStartY = blockTop + layout.headerHeight + layout.locGapTop + layout.locFontSize;
+    layout.locLines.forEach((line, index) => {
+      ctx.fillText(line, stamp.x, locStartY + (index * layout.locLineHeight));
+    });
+  }
+
+  ctx.restore();
+}
+
 function getTextBoundingBox(ctx, stamp) {
   if (!ctx || !stamp) return null;
+
+  if (getStampStyle(stamp) === 'timemark') {
+    const layout = getTimemarkLayout(ctx, stamp, ctx.canvas.width);
+    if (!layout) return null;
+    const textAlign = getStampTextAlign(stamp);
+    return {
+      x: getAlignedTextStartX(stamp.x, layout.totalWidth, textAlign),
+      y: stamp.y - layout.baseSize,
+      w: layout.totalWidth,
+      h: layout.totalHeight
+    };
+  }
 
   const text = buildStampText(stamp);
   if (!text.trim()) return null;

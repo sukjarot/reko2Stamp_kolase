@@ -122,6 +122,7 @@ const opacitySlider = document.getElementById('opacitySlider');
 const opacityValDisplay = document.getElementById('opacityVal');
 const fontColor = document.getElementById('fontColor');
 const fontSelect = document.getElementById('fontSelect');
+const stampStyleSelect = document.getElementById('stampStyleSelect');
 
 const stampSelect = document.getElementById('stampSelect');
 const addStampBtn = document.getElementById('addStampBtn');
@@ -756,6 +757,7 @@ function createStamp(overrides = {}) {
     opacity: (opacitySlider && parseInt(opacitySlider.value, 10)) || 90,
     color: (fontColor && fontColor.value) || '#ffffff',
     fontFamily: (fontSelect && fontSelect.value) || 'Arial',
+    style: (stampStyleSelect && stampStyleSelect.value) || 'classic',
     textAlign: 'left',
     positionPreset: 'left',
     ...overrides
@@ -832,6 +834,7 @@ function syncControlsFromStamp(stamp) {
   if (opacityValDisplay) opacityValDisplay.textContent = `${stamp.opacity}%`;
   if (fontColor) fontColor.value = stamp.color || '#ffffff';
   if (fontSelect) fontSelect.value = stamp.fontFamily || 'Arial';
+  if (stampStyleSelect) stampStyleSelect.value = getStampStyle(stamp);
   const activePosition = (stamp.positionPreset || getStampTextAlign(stamp) || 'left');
   stamp.positionPreset = activePosition;
   syncAlignButtons(stamp);
@@ -887,6 +890,7 @@ function syncSelectedStampFromControls() {
   if (opacitySlider) stamp.opacity = parseInt(opacitySlider.value, 10);
   if (fontColor) stamp.color = fontColor.value || '#ffffff';
   if (fontSelect) stamp.fontFamily = fontSelect.value || 'Arial';
+  if (stampStyleSelect) stamp.style = stampStyleSelect.value === 'timemark' ? 'timemark' : 'classic';
 
   if (stamp.positionPreset === 'left' || stamp.positionPreset === 'center' || stamp.positionPreset === 'right') {
     stamp.textAlign = stamp.positionPreset;
@@ -1021,6 +1025,7 @@ function addStamp() {
     opacity: baseStamp ? baseStamp.opacity : (opacitySlider ? parseInt(opacitySlider.value, 10) : 90),
     color: baseStamp ? baseStamp.color : ((fontColor && fontColor.value) || '#ffffff'),
     fontFamily: baseStamp ? baseStamp.fontFamily : ((fontSelect && fontSelect.value) || 'Arial'),
+    style: baseStamp ? getStampStyle(baseStamp) : ((stampStyleSelect && stampStyleSelect.value) || 'classic'),
     textAlign: baseStamp ? getStampTextAlign(baseStamp) : 'left',
     positionPreset: baseStamp ? (baseStamp.positionPreset || 'left') : 'left'
   });
@@ -1141,6 +1146,11 @@ function draw() {
   }
 
   stamps.forEach((stamp) => {
+    if (getStampStyle(stamp) === 'timemark') {
+      drawTimemarkStamp(ctx, stamp, canvas.width);
+      return;
+    }
+
     const text = buildStampText(stamp);
     if (!text.trim()) return;
 
@@ -1859,6 +1869,7 @@ if (opacitySlider) opacitySlider.addEventListener('input', syncSelectedStampFrom
 if (showDateToggle) showDateToggle.addEventListener('change', syncSelectedStampFromControls);
 if (dtInput) dtInput.addEventListener('input', syncSelectedStampFromControls);
 if (fontSelect) fontSelect.addEventListener('change', syncSelectedStampFromControls);
+if (stampStyleSelect) stampStyleSelect.addEventListener('change', syncSelectedStampFromControls);
 if (fontColor) fontColor.addEventListener('input', syncSelectedStampFromControls);
 
 if (locInput) {
