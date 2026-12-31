@@ -324,66 +324,6 @@ function getTimemarkLayout(ctx, stamp, canvasWidth, canvasHeight) {
   };
 }
 
-// [ADDED] Native Canvas 2D glassmorphism backdrop (baked into exported images).
-function drawGlassBackdrop(ctx, x, y, w, h, boxPadding = 16) {
-  if (!ctx || w <= 0 || h <= 0) return;
-
-  const radius = Math.max(8, Math.round(boxPadding * 0.85));
-  const blurPx = Math.max(6, Math.round(boxPadding * 0.75));
-  const borderWidth = Math.max(1, Math.min(3, boxPadding * 0.08));
-
-  ctx.save();
-  buildRoundedRectPath(ctx, x, y, w, h, radius);
-  ctx.clip();
-
-  // Frosted blur of the already-rendered canvas region beneath the backdrop
-  const canSnapshot = typeof document !== 'undefined' && ctx.canvas && ctx.canvas.width > 0 && ctx.canvas.height > 0;
-  if (canSnapshot) {
-    const sx = Math.max(0, Math.floor(x - blurPx));
-    const sy = Math.max(0, Math.floor(y - blurPx));
-    const sw = Math.min(ctx.canvas.width - sx, Math.ceil(w + (blurPx * 2)));
-    const sh = Math.min(ctx.canvas.height - sy, Math.ceil(h + (blurPx * 2)));
-
-    if (sw > 0 && sh > 0) {
-      const snapCanvas = document.createElement('canvas');
-      snapCanvas.width = sw;
-      snapCanvas.height = sh;
-      const snapCtx = snapCanvas.getContext('2d');
-      if (snapCtx) {
-        snapCtx.drawImage(ctx.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
-        ctx.save();
-        if ('filter' in ctx) {
-          ctx.filter = `blur(${blurPx}px) saturate(135%)`;
-        }
-        ctx.drawImage(snapCanvas, sx, sy, sw, sh);
-        ctx.restore();
-      }
-    }
-  }
-
-  // Translucent dark-glass gradient tint for crisp text legibility on bright/dark photos
-  const tintGrad = ctx.createLinearGradient(x, y, x, y + h);
-  tintGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
-  tintGrad.addColorStop(0.18, 'rgba(15, 23, 42, 0.36)');
-  tintGrad.addColorStop(1, 'rgba(15, 23, 42, 0.50)');
-  ctx.fillStyle = tintGrad;
-  ctx.fillRect(x, y, w, h);
-
-  ctx.restore();
-
-  // Subtle glass border & outer elevation shadow
-  ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-  ctx.shadowBlur = Math.max(6, Math.round(boxPadding * 0.9));
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.max(2, Math.round(boxPadding * 0.25));
-  buildRoundedRectPath(ctx, x, y, w, h, radius);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
-  ctx.lineWidth = borderWidth;
-  ctx.stroke();
-  ctx.restore();
-}
-
 function drawTimemarkStamp(ctx, stamp, canvasWidth) {
   const safeHeight = ctx && ctx.canvas ? ctx.canvas.height : 0;
   const layout = getTimemarkLayout(ctx, stamp, canvasWidth, safeHeight);
@@ -395,12 +335,6 @@ function drawTimemarkStamp(ctx, stamp, canvasWidth) {
   const textColor = stamp.color || '#ffffff';
   const alpha = (stamp.opacity ?? 90) / 100;
   const shadowSize = Math.max(2, layout.baseSize / 15);
-  const boxX = getAlignedTextStartX(stamp.x, layout.totalWidth, textAlign) - layout.boxPadding;
-  const boxY = blockTop - layout.boxPadding;
-  const boxW = layout.totalWidth + (layout.boxPadding * 2);
-  const boxH = layout.totalHeight + (layout.boxPadding * 2);
-
-  drawGlassBackdrop(ctx, boxX, boxY, boxW, boxH, layout.boxPadding);
 
   ctx.save();
   ctx.globalAlpha = alpha;

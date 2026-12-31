@@ -1172,18 +1172,6 @@ function draw() {
     ctx.save();
     ctx.font = getStampFont(stamp, canvas.width, canvas.height);
     const lines = getWrappedTextLines(ctx, text, maxWidth);
-    let maxLineWidth = 0;
-    lines.forEach((line) => {
-      const w = ctx.measureText(line).width;
-      if (w > maxLineWidth) maxLineWidth = w;
-    });
-
-    const boxX = getAlignedTextStartX(stamp.x, maxLineWidth, textAlign) - metrics.boxPadding;
-    const boxY = stamp.y - metrics.fontSize - metrics.boxPadding;
-    const boxW = maxLineWidth + (metrics.boxPadding * 2);
-    const boxH = (lines.length * lineHeight) + (metrics.boxPadding * 2);
-
-    drawGlassBackdrop(ctx, boxX, boxY, boxW, boxH, metrics.boxPadding);
 
     ctx.globalAlpha = stamp.opacity / 100;
     ctx.fillStyle = stamp.color || '#ffffff';
