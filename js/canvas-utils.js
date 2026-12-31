@@ -190,7 +190,7 @@ function getAlignedTextStartX(anchorX, textWidth, textAlign) {
 function getStampMaxWidth(stamp, canvasWidth, padding = 20) {
   if (!canvasWidth) return 40;
   const availableWidth = Math.max(40, canvasWidth - (padding * 2));
-  const defaultMaxWidth = 500;
+  const defaultMaxWidth = 575;
   return Math.min(defaultMaxWidth, availableWidth);
 }
 
