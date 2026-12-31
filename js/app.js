@@ -692,10 +692,12 @@ function zoomFrameAtPoint(frameIndex, scaleFactor, pos) {
 function getDefaultStampPosition(index = 0) {
   const width = canvas.width || 1200;
   const height = canvas.height || 1200;
-  const offset = index * 34;
+  const metrics = getResponsiveStampMetrics(null, width, height);
+  const edgePadding = metrics.margin + metrics.boxPadding;
+  const offset = index * Math.round(metrics.fontSize * 1.4);
   return {
-    x: width * 0.05,
-    y: height - (height * 0.1) - offset
+    x: edgePadding,
+    y: height - edgePadding - offset
   };
 }
 
@@ -808,18 +810,25 @@ function syncAlignButtons(stamp) {
 function moveStampToPreset(stamp, preset) {
   if (!stamp || !preset || !canvas.width || !canvas.height) return;
 
-  const horizontal = preset === 'center' ? 'center' : (preset === 'right' ? 'right' : 'left');
-  const padding = Math.max(30, stamp.size * 0.75);
-  const lineCount = Math.max(1, buildStampText(stamp).split('\n').length);
-  const lineHeight = stamp.size * 1.25;
+  const isTop = preset === 'top-left' || preset === 'top-right';
+  const horizontal = (preset === 'center')
+    ? 'center'
+    : ((preset === 'right' || preset === 'bottom-right' || preset === 'top-right') ? 'right' : 'left');
+  const metrics = getResponsiveStampMetrics(stamp, canvas.width, canvas.height);
+  const edgePadding = metrics.margin + metrics.boxPadding;
 
   stamp.textAlign = horizontal;
   stamp.x = horizontal === 'center'
     ? canvas.width / 2
-    : (horizontal === 'right' ? canvas.width - padding : padding);
-  stamp.y = canvas.height - padding - ((lineCount - 1) * lineHeight);
+    : (horizontal === 'right' ? canvas.width - edgePadding : edgePadding);
+
+  const bbox = getTextBoundingBox(ctx, stamp);
+  const blockHeight = bbox ? bbox.h : (metrics.fontSize * 1.25);
+  stamp.y = isTop
+    ? edgePadding + metrics.fontSize
+    : canvas.height - edgePadding - blockHeight + metrics.fontSize;
   stamp.positionPreset = preset;
-  constrainStampTextPosition(ctx, stamp, canvas.width, canvas.height, 30);
+  constrainStampTextPosition(ctx, stamp, canvas.width, canvas.height);
 }
 
 function syncControlsFromStamp(stamp) {
@@ -897,7 +906,7 @@ function syncSelectedStampFromControls() {
   } else {
     stamp.textAlign = getStampTextAlign(stamp);
   }
-  constrainStampTextPosition(ctx, stamp, canvas.width, canvas.height, 32);
+  constrainStampTextPosition(ctx, stamp, canvas.width, canvas.height);
 
   if (sizeValDisplay) sizeValDisplay.textContent = `${stamp.size}px`;
   if (opacityValDisplay) opacityValDisplay.textContent = `${stamp.opacity}%`;
@@ -1154,26 +1163,41 @@ function draw() {
     const text = buildStampText(stamp);
     if (!text.trim()) return;
 
-    ctx.save();
-    ctx.globalAlpha = stamp.opacity / 100;
-    ctx.font = getStampFont(stamp);
-    ctx.fillStyle = stamp.color || '#ffffff';
-    ctx.textAlign = getStampTextAlign(stamp);
+    const metrics = getResponsiveStampMetrics(stamp, canvas.width, canvas.height);
+    const lineHeight = metrics.fontSize * 1.25;
+    const textAlign = getStampTextAlign(stamp);
+    const edgePadding = metrics.margin + metrics.boxPadding;
+    const maxWidth = getStampMaxWidth(stamp, canvas.width, edgePadding);
 
-    const shadowSize = Math.max(2, stamp.size / 15);
+    ctx.save();
+    ctx.font = getStampFont(stamp, canvas.width, canvas.height);
+    const lines = getWrappedTextLines(ctx, text, maxWidth);
+    let maxLineWidth = 0;
+    lines.forEach((line) => {
+      const w = ctx.measureText(line).width;
+      if (w > maxLineWidth) maxLineWidth = w;
+    });
+
+    const boxX = getAlignedTextStartX(stamp.x, maxLineWidth, textAlign) - metrics.boxPadding;
+    const boxY = stamp.y - metrics.fontSize - metrics.boxPadding;
+    const boxW = maxLineWidth + (metrics.boxPadding * 2);
+    const boxH = (lines.length * lineHeight) + (metrics.boxPadding * 2);
+
+    drawGlassBackdrop(ctx, boxX, boxY, boxW, boxH, metrics.boxPadding);
+
+    ctx.globalAlpha = stamp.opacity / 100;
+    ctx.fillStyle = stamp.color || '#ffffff';
+    ctx.textAlign = textAlign;
+
+    const shadowSize = Math.max(2, metrics.fontSize / 15);
     ctx.shadowColor = `rgba(0,0,0,${stamp.opacity / 100})`;
     ctx.shadowBlur = shadowSize;
     ctx.shadowOffsetX = shadowSize / 2;
     ctx.shadowOffsetY = shadowSize / 2;
 
-    wrapText(
-      ctx,
-      text,
-      stamp.x,
-      stamp.y,
-      getStampMaxWidth(stamp, canvas.width),
-      stamp.size * 1.25
-    );
+    lines.forEach((line, index) => {
+      ctx.fillText(line, stamp.x, stamp.y + (index * lineHeight));
+    });
     ctx.restore();
   });
 

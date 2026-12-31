@@ -166,9 +166,28 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   return lines;
 }
 
-// [UPDATED] Use the selected font with Arial/sans-serif fallback.
-function getStampFont(stamp) {
-  return `bold ${stamp.size}px "${stamp.fontFamily || 'Arial'}", Arial, sans-serif`;
+// [UPDATED] Responsive metrics based on internal canvas dimensions (ignores CSS styles/transforms).
+function getResponsiveStampMetrics(stamp, canvasWidth, canvasHeight) {
+  const safeWidth = Number(canvasWidth) || 0;
+  const safeHeight = Number(canvasHeight) || 0;
+  const baseSize = safeWidth && safeHeight
+    ? Math.min(safeWidth, safeHeight)
+    : (safeWidth || safeHeight || 1200);
+  const scaleFactor = ((stamp && Number(stamp.size)) || 80) / 80;
+  const fontSize = Math.max(12, Math.round(baseSize * 0.032 * scaleFactor));
+  const margin = Math.round(baseSize * 0.03);
+  const boxPadding = Math.round(baseSize * 0.015);
+  const maxWidth = safeWidth ? Math.max(40, safeWidth * 0.70) : 40;
+
+  return { baseSize, scaleFactor, fontSize, margin, boxPadding, maxWidth };
+}
+
+// [UPDATED] Use the selected font with Arial/sans-serif fallback and responsive sizing.
+function getStampFont(stamp, canvasWidth, canvasHeight) {
+  const fontSize = (canvasWidth || canvasHeight)
+    ? getResponsiveStampMetrics(stamp, canvasWidth, canvasHeight).fontSize
+    : ((stamp && stamp.size) || 80);
+  return `bold ${fontSize}px "${(stamp && stamp.fontFamily) || 'Arial'}", Arial, sans-serif`;
 }
 
 function clampValue(value, min, max) {
@@ -190,8 +209,8 @@ function getAlignedTextStartX(anchorX, textWidth, textAlign) {
 function getStampMaxWidth(stamp, canvasWidth, padding = 20) {
   if (!canvasWidth) return 40;
   const availableWidth = Math.max(40, canvasWidth - (padding * 2));
-  const defaultMaxWidth = 575;
-  return Math.min(defaultMaxWidth, availableWidth);
+  const responsiveMaxWidth = canvasWidth * 0.70;
+  return Math.min(responsiveMaxWidth, availableWidth);
 }
 
 function getStampStyle(stamp) {
@@ -222,13 +241,16 @@ function getTimemarkParts(stamp) {
   };
 }
 
-function getTimemarkLayout(ctx, stamp, canvasWidth) {
+function getTimemarkLayout(ctx, stamp, canvasWidth, canvasHeight) {
   const parts = getTimemarkParts(stamp);
   const hasHeader = !!parts.timeStr;
   const hasLocation = !!parts.location;
   if (!hasHeader && !hasLocation) return null;
 
-  const baseSize = stamp.size || 80;
+  const safeWidth = canvasWidth || (ctx && ctx.canvas ? ctx.canvas.width : 0);
+  const safeHeight = canvasHeight || (ctx && ctx.canvas ? ctx.canvas.height : 0);
+  const metrics = getResponsiveStampMetrics(stamp, safeWidth, safeHeight);
+  const baseSize = metrics.fontSize;
   const fontFamily = stamp.fontFamily || 'Arial';
   const timeFontSize = Math.round(baseSize * 1.15);
   const metaFontSize = Math.max(12, Math.round(baseSize * 0.42));
@@ -261,7 +283,8 @@ function getTimemarkLayout(ctx, stamp, canvasWidth) {
   let maxLocWidth = 0;
   if (hasLocation) {
     ctx.font = locFont;
-    locLines = getWrappedTextLines(ctx, parts.location, getStampMaxWidth(stamp, canvasWidth));
+    const edgePadding = metrics.margin + metrics.boxPadding;
+    locLines = getWrappedTextLines(ctx, parts.location, getStampMaxWidth(stamp, safeWidth, edgePadding));
     locLines.forEach((line) => {
       const w = ctx.measureText(line).width;
       if (w > maxLocWidth) maxLocWidth = w;
@@ -279,6 +302,8 @@ function getTimemarkLayout(ctx, stamp, canvasWidth) {
     hasHeader,
     hasLocation,
     baseSize,
+    margin: metrics.margin,
+    boxPadding: metrics.boxPadding,
     timeFontSize,
     metaFontSize,
     locFontSize,
@@ -299,8 +324,69 @@ function getTimemarkLayout(ctx, stamp, canvasWidth) {
   };
 }
 
+// [ADDED] Native Canvas 2D glassmorphism backdrop (baked into exported images).
+function drawGlassBackdrop(ctx, x, y, w, h, boxPadding = 16) {
+  if (!ctx || w <= 0 || h <= 0) return;
+
+  const radius = Math.max(8, Math.round(boxPadding * 0.85));
+  const blurPx = Math.max(6, Math.round(boxPadding * 0.75));
+  const borderWidth = Math.max(1, Math.min(3, boxPadding * 0.08));
+
+  ctx.save();
+  buildRoundedRectPath(ctx, x, y, w, h, radius);
+  ctx.clip();
+
+  // Frosted blur of the already-rendered canvas region beneath the backdrop
+  const canSnapshot = typeof document !== 'undefined' && ctx.canvas && ctx.canvas.width > 0 && ctx.canvas.height > 0;
+  if (canSnapshot) {
+    const sx = Math.max(0, Math.floor(x - blurPx));
+    const sy = Math.max(0, Math.floor(y - blurPx));
+    const sw = Math.min(ctx.canvas.width - sx, Math.ceil(w + (blurPx * 2)));
+    const sh = Math.min(ctx.canvas.height - sy, Math.ceil(h + (blurPx * 2)));
+
+    if (sw > 0 && sh > 0) {
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = sw;
+      snapCanvas.height = sh;
+      const snapCtx = snapCanvas.getContext('2d');
+      if (snapCtx) {
+        snapCtx.drawImage(ctx.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+        ctx.save();
+        if ('filter' in ctx) {
+          ctx.filter = `blur(${blurPx}px) saturate(135%)`;
+        }
+        ctx.drawImage(snapCanvas, sx, sy, sw, sh);
+        ctx.restore();
+      }
+    }
+  }
+
+  // Translucent dark-glass gradient tint for crisp text legibility on bright/dark photos
+  const tintGrad = ctx.createLinearGradient(x, y, x, y + h);
+  tintGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+  tintGrad.addColorStop(0.18, 'rgba(15, 23, 42, 0.36)');
+  tintGrad.addColorStop(1, 'rgba(15, 23, 42, 0.50)');
+  ctx.fillStyle = tintGrad;
+  ctx.fillRect(x, y, w, h);
+
+  ctx.restore();
+
+  // Subtle glass border & outer elevation shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  ctx.shadowBlur = Math.max(6, Math.round(boxPadding * 0.9));
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = Math.max(2, Math.round(boxPadding * 0.25));
+  buildRoundedRectPath(ctx, x, y, w, h, radius);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+  ctx.lineWidth = borderWidth;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawTimemarkStamp(ctx, stamp, canvasWidth) {
-  const layout = getTimemarkLayout(ctx, stamp, canvasWidth);
+  const safeHeight = ctx && ctx.canvas ? ctx.canvas.height : 0;
+  const layout = getTimemarkLayout(ctx, stamp, canvasWidth, safeHeight);
   if (!layout) return;
 
   const textAlign = getStampTextAlign(stamp);
@@ -309,6 +395,12 @@ function drawTimemarkStamp(ctx, stamp, canvasWidth) {
   const textColor = stamp.color || '#ffffff';
   const alpha = (stamp.opacity ?? 90) / 100;
   const shadowSize = Math.max(2, layout.baseSize / 15);
+  const boxX = getAlignedTextStartX(stamp.x, layout.totalWidth, textAlign) - layout.boxPadding;
+  const boxY = blockTop - layout.boxPadding;
+  const boxW = layout.totalWidth + (layout.boxPadding * 2);
+  const boxH = layout.totalHeight + (layout.boxPadding * 2);
+
+  drawGlassBackdrop(ctx, boxX, boxY, boxW, boxH, layout.boxPadding);
 
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -368,7 +460,7 @@ function getTextBoundingBox(ctx, stamp) {
   if (!ctx || !stamp) return null;
 
   if (getStampStyle(stamp) === 'timemark') {
-    const layout = getTimemarkLayout(ctx, stamp, ctx.canvas.width);
+    const layout = getTimemarkLayout(ctx, stamp, ctx.canvas.width, ctx.canvas.height);
     if (!layout) return null;
     const textAlign = getStampTextAlign(stamp);
     return {
@@ -382,24 +474,26 @@ function getTextBoundingBox(ctx, stamp) {
   const text = buildStampText(stamp);
   if (!text.trim()) return null;
 
-  const lineHeight = stamp.size * 1.25;
+  const metrics = getResponsiveStampMetrics(stamp, ctx.canvas.width, ctx.canvas.height);
+  const lineHeight = metrics.fontSize * 1.25;
   const textAlign = getStampTextAlign(stamp);
+  const edgePadding = metrics.margin + metrics.boxPadding;
 
   ctx.save();
-  ctx.font = getStampFont(stamp);
-  const lines = getWrappedTextLines(ctx, text, getStampMaxWidth(stamp, ctx.canvas.width));
+  ctx.font = getStampFont(stamp, ctx.canvas.width, ctx.canvas.height);
+  const lines = getWrappedTextLines(ctx, text, getStampMaxWidth(stamp, ctx.canvas.width, edgePadding));
 
   let maxWidth = 0;
   lines.forEach((line) => {
-    const metrics = ctx.measureText(line);
-    if (metrics.width > maxWidth) maxWidth = metrics.width;
+    const textMetrics = ctx.measureText(line);
+    if (textMetrics.width > maxWidth) maxWidth = textMetrics.width;
   });
 
   ctx.restore();
 
   return {
     x: getAlignedTextStartX(stamp.x, maxWidth, textAlign),
-    y: stamp.y - stamp.size,
+    y: stamp.y - metrics.fontSize,
     w: maxWidth,
     h: lines.length * lineHeight
   };
@@ -435,21 +529,23 @@ function drawSelectedStampOutline(ctx, stamp) {
   const bbox = getTextBoundingBox(ctx, stamp);
   if (!bbox) return;
 
+  const metrics = getResponsiveStampMetrics(stamp, ctx.canvas.width, ctx.canvas.height);
+  const outlinePad = metrics.boxPadding + Math.max(4, Math.round(metrics.fontSize * 0.15));
   const flash = (Math.sin(performance.now() / 130) + 1) / 2;
   const alpha = 0.35 + (flash * 0.65);
   const glowAlpha = 0.25 + (flash * 0.35);
 
   ctx.save();
   ctx.strokeStyle = `rgba(255, 255, 255, ${glowAlpha})`;
-  ctx.lineWidth = Math.max(5, stamp.size * 0.11);
+  ctx.lineWidth = Math.max(4, metrics.fontSize * 0.11);
   ctx.setLineDash([]);
-  ctx.strokeRect(bbox.x - 10, bbox.y - 10, bbox.w + 20, bbox.h + 20);
+  ctx.strokeRect(bbox.x - outlinePad, bbox.y - outlinePad, bbox.w + (outlinePad * 2), bbox.h + (outlinePad * 2));
 
   ctx.strokeStyle = `rgba(59, 130, 246, ${alpha})`;
-  ctx.lineWidth = Math.max(2, stamp.size * 0.05);
+  ctx.lineWidth = Math.max(2, metrics.fontSize * 0.05);
   ctx.setLineDash([10, 6]);
   ctx.lineDashOffset = -performance.now() / 70;
-  ctx.strokeRect(bbox.x - 10, bbox.y - 10, bbox.w + 20, bbox.h + 20);
+  ctx.strokeRect(bbox.x - outlinePad, bbox.y - outlinePad, bbox.w + (outlinePad * 2), bbox.h + (outlinePad * 2));
   ctx.restore();
 }
 
@@ -513,47 +609,51 @@ function getPos(clientX, clientY, canvas, viewScale = 1, viewX = 0, viewY = 0) {
   return getCanvasPointFromClient(clientX, clientY, canvas, viewScale, viewX, viewY);
 }
 
-function constrainStampTextPosition(ctx, stamp, canvasWidth, canvasHeight, padding = 20) {
+function constrainStampTextPosition(ctx, stamp, canvasWidth, canvasHeight, padding) {
   if (!stamp) return 'left';
 
   const textAlign = getStampTextAlign(stamp);
   if (!canvasWidth) return textAlign;
 
+  const metrics = getResponsiveStampMetrics(stamp, canvasWidth, canvasHeight);
+  const effectiveMargin = typeof padding === 'number' ? padding : metrics.margin;
+  const edgePadding = effectiveMargin + metrics.boxPadding;
+
   const bbox = getTextBoundingBox(ctx, stamp);
   if (!bbox) {
-    stamp.x = clampValue(stamp.x, padding, canvasWidth - padding);
+    stamp.x = clampValue(stamp.x, edgePadding, canvasWidth - edgePadding);
     if (canvasHeight) {
-      stamp.y = clampValue(stamp.y, padding, canvasHeight - padding);
+      stamp.y = clampValue(stamp.y, edgePadding, canvasHeight - edgePadding);
     }
     return textAlign;
   }
 
   // Constrain horizontal position (X axis)
-  const availableWidth = Math.max(0, canvasWidth - (padding * 2));
+  const availableWidth = Math.max(0, canvasWidth - (edgePadding * 2));
   if (bbox.w >= availableWidth) {
     if (textAlign === 'right') {
-      stamp.x = canvasWidth - padding;
+      stamp.x = canvasWidth - edgePadding;
     } else if (textAlign === 'center') {
       stamp.x = canvasWidth / 2;
     } else {
-      stamp.x = padding;
+      stamp.x = edgePadding;
     }
   } else {
     if (textAlign === 'right') {
-      stamp.x = clampValue(stamp.x, padding + bbox.w, canvasWidth - padding);
+      stamp.x = clampValue(stamp.x, edgePadding + bbox.w, canvasWidth - edgePadding);
     } else if (textAlign === 'center') {
       const halfWidth = bbox.w / 2;
-      stamp.x = clampValue(stamp.x, padding + halfWidth, canvasWidth - padding - halfWidth);
+      stamp.x = clampValue(stamp.x, edgePadding + halfWidth, canvasWidth - edgePadding - halfWidth);
     } else {
-      stamp.x = clampValue(stamp.x, padding, canvasWidth - padding - bbox.w);
+      stamp.x = clampValue(stamp.x, edgePadding, canvasWidth - edgePadding - bbox.w);
     }
   }
 
   // Constrain vertical position (Y axis) if canvasHeight is provided
   if (canvasHeight) {
-    const availableHeight = Math.max(0, canvasHeight - (padding * 2));
-    const minY = padding + stamp.size;
-    const maxY = canvasHeight - padding - bbox.h + stamp.size;
+    const availableHeight = Math.max(0, canvasHeight - (edgePadding * 2));
+    const minY = edgePadding + metrics.fontSize;
+    const maxY = canvasHeight - edgePadding - bbox.h + metrics.fontSize;
     stamp.y = bbox.h >= availableHeight ? minY : clampValue(stamp.y, minY, maxY);
   }
 
