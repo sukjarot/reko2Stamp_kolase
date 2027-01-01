@@ -682,22 +682,9 @@ function setupHighResCanvas(canvas, ctx, sourceImage, isUsingCanvasSource, maxDi
   canvas.width = w;
   canvas.height = h;
 
-  const padding = 20;
-  const isMobile = window.innerWidth < 768;
-  const screenW = isMobile ? (window.innerWidth - padding) : (window.innerWidth - 380);
-  const screenH = isMobile ? (window.innerHeight * 0.40) : (window.innerHeight - 80);
-  const ratio = w / h;
-
-  let cssW = screenW;
-  let cssH = cssW / ratio;
-
-  if (cssH > screenH) {
-    cssH = screenH;
-    cssW = cssH * ratio;
-  }
-
-  canvas.style.width = `${cssW}px`;
-  canvas.style.height = `${cssH}px`;
+  // Ukuran tampilan diatur CSS (max-width/max-height) agar rasio tetap terjaga.
+  canvas.style.width = '';
+  canvas.style.height = '';
   ctx.imageSmoothingQuality = 'high';
 
   return { w, h };

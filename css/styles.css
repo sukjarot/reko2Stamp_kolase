@@ -329,6 +329,8 @@ header {
 canvas,
 .app-layout .canvas-wrap canvas {
   margin: auto;
+  width: auto;
+  height: auto;
   max-width: calc(100% - 48px);
   max-height: calc(100% - 48px);
   border: 1px solid #E2E8F0;
